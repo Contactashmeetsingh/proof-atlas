@@ -1,0 +1,48 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --bg-canvas: #090806;
+  --bg-sidebar: #0d0c09;
+  --surface-1: #14130f;
+  --surface-2: #1b1812;
+  --surface-hover: #211d15;
+  --surface-gold: rgba(217, 181, 104, 0.1);
+  --border-subtle: #3b3322;
+  --border-strong: #6c5528;
+  --border-gold: rgba(217, 181, 104, 0.42);
+  --gold: #d9b568;
+  --gold-light: #e8c77c;
+  --gold-deep: #9a6d25;
+  --text-primary: #f8eed4;
+  --text-body: #e0d2b8;
+  --text-secondary: #b7a78b;
+  --text-muted: #786d59;
+  --success: #58b957;
+  --success-bg: #2f4f25;
+  --warning: #d5a13a;
+  --danger: #c84c3f;
+  --danger-bg: #4f281f;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --sidebar-width: 320px;
+}

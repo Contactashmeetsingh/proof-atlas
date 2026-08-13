@@ -1,0 +1,114 @@
+{
+  "schema_version": "andy-public-experiment-summary-v3",
+  "experiment_id": "HZ-PUBLIC-001",
+  "run_id": "20260804-160213-c6b946",
+  "session_id": "session-01328e8d6f",
+  "title": "Hong-Zhang self-triggered impulsive consensus theorem",
+  "domain": "graph theory and discrete mathematics",
+  "target_question_difficulty": "research",
+  "requested_proof_strategy": "deep_research",
+  "effective_proof_strategy": "deep_research",
+  "status": "completed",
+  "experiment_date": "2026-08-04",
+  "elapsed_seconds": 27330,
+  "original_theorem_verification": "passed",
+  "generated_problem_status": "verified",
+  "model_calls_estimated": 193,
+  "verifier_model_calls_estimated": 69,
+  "verification_requests": 23,
+  "verification_executions": 23,
+  "candidate_drafts": 8,
+  "candidate_scores": 9,
+  "proof_branches_activated": 4,
+  "proof_nodes_started": 23,
+  "proof_nodes_verified": 7,
+  "proof_node_revisions": 19,
+  "route_explorations_executed": 2,
+  "route_exploration_routes_generated": 7,
+  "legacy_fallback_count": 1,
+  "search_tool_calls": 21,
+  "external_search_requests": 0,
+  "external_search_executions": 0,
+  "verification_cache_hits": 0,
+  "verification_cache_misses": 1,
+  "public_trace_events": 3489,
+  "archived_tool_events": 81,
+  "api_visible_model_reasoning_groups": 24,
+  "api_visible_verifier_reasoning_groups": 5,
+  "publication_policy": {
+    "policy_version": "andy-public-audit-minimal-redaction-v1",
+    "publishes_user_prompt": true,
+    "publishes_live_guidance": true,
+    "publishes_api_returned_reasoning": true,
+    "publishes_draft_outputs": true,
+    "publishes_failed_drafts_and_proofs": true,
+    "publishes_scoring_and_revision_feedback": true,
+    "publishes_tools_and_verification_records": true,
+    "redacts_credentials_and_auth": true,
+    "redacts_personal_machine_paths": true,
+    "redacts_unrelated_cross_run_memory_bodies": true
+  },
+  "artifacts": [
+    {
+      "path": "hong-zhang-full-audit-report.pdf",
+      "role": "full_audit_pdf",
+      "description": "User prompts, API-returned reasoning, drafts, failures, tools, verification and final proofs.",
+      "bytes": 4801810,
+      "sha256": "740ee408b0aae84caab63b1bcd37162d8a2f3aa9fa4ab672d711bf669d1ed40e"
+    },
+    {
+      "path": "hong-zhang-full-audit-report.md",
+      "role": "full_audit_markdown",
+      "description": "Searchable source text for the full audit PDF.",
+      "bytes": 1539033,
+      "sha256": "b18c85c3f16e442507045b9be0ffae84090b674930102d746d48045ecd1b3ab3"
+    },
+    {
+      "path": "hong-zhang-mathematical-report.pdf",
+      "role": "mathematical_pdf",
+      "description": "Reader-facing mathematical report with final scoring and aggregate statistics, without the full process trace.",
+      "bytes": 797178,
+      "sha256": "4ff294ee056acd24865e34a014e6503bf900800fe64655f01fbfe204f21c45b2"
+    },
+    {
+      "path": "hong-zhang-concise-report.pdf",
+      "role": "concise_pdf",
+      "description": "Original problem and complete proof plus generated problem and complete proof.",
+      "bytes": 698335,
+      "sha256": "a6c9a7816819ac8b454e6f7901bfcf7ee1ea89cdfd99695b47fabeaf89da3f6e"
+    },
+    {
+      "path": "hong-zhang-audit-run.json",
+      "role": "audit_run_json",
+      "description": "Structurally complete, minimally redacted ResearchRun export.",
+      "bytes": 18150100,
+      "sha256": "0db2ee94a12bb5414036777f3a01dccf7b50767d3ce665ea6aca1db1c64587c7"
+    },
+    {
+      "path": "hong-zhang-audit-session.jsonl",
+      "role": "audit_session_jsonl",
+      "description": "Session metadata, messages, stage events and tool index.",
+      "bytes": 95843,
+      "sha256": "7f1a815ff1359b34b3d6f4266bcfc72f5161a6fbc813826134752bef98390acc"
+    },
+    {
+      "path": "hong-zhang-audit-tool-events.jsonl",
+      "role": "audit_tools_jsonl",
+      "description": "Tool payloads, with unrelated cross-run memory bodies isolated by hash.",
+      "bytes": 154980,
+      "sha256": "8756a2930cd1ca1d21c46bc58317df8c64c77646ff5dcd1edf332fb523b4c160"
+    },
+    {
+      "path": "hong-zhang-run-log.md",
+      "role": "run_log_markdown",
+      "description": "Human-readable execution summary.",
+      "bytes": 2881,
+      "sha256": "2b31068d3394c20373252abe8506395bcfc705cdc5f60271e7da81cc80febad4"
+    }
+  ],
+  "notes": [
+    "API-visible reasoning is unverified process text, not a mathematical certificate.",
+    "search_tool_calls counts trace events; external_search_requests/executions is a narrower executor sub-counter.",
+    "The stored wall_seconds field covered only the final retry window; elapsed_seconds uses the true run start and completion timestamps."
+  ]
+}

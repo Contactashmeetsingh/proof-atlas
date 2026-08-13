@@ -1,0 +1,46 @@
+# Python environments and generated caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+
+# Frontend dependencies and generated bundles
+frontend/node_modules/
+frontend/dist/
+frontend/output/
+
+# Local publication QA artifacts
+.pdf-qa*/
+.pdf-final-qa/
+
+# Local Andy runtime and credentials
+runtime/
+config/credentials.json
+**/credentials.json
+.env
+.env.*
+!.env.example
+
+# Local research data and machine-specific products
+databases/
+knowledge/
+memory/
+projects/
+sessions/
+output/
+tmp/
+.playwright-cli/
+*.sqlite
+*.sqlite3
+*.jsonl
+*.log
+
+# PDFs are excluded by default; the reviewed Hong-Zhang report tiers are explicit exceptions.
+*.pdf
+!experiments/hong-zhang/hong-zhang-full-audit-report.pdf
+!experiments/hong-zhang/hong-zhang-mathematical-report.pdf
+!experiments/hong-zhang/hong-zhang-concise-report.pdf
+!experiments/hong-zhang/hong-zhang-audit-session.jsonl
+!experiments/hong-zhang/hong-zhang-audit-tool-events.jsonl
