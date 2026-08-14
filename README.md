@@ -63,8 +63,6 @@ Set-Location .\Andy
 .\scripts\start-andy-web.ps1
 ```
 
-打开 <http://127.0.0.1:8765/>。服务默认只绑定本机回环地址。
-
 健康检查：
 
 ```powershell
@@ -107,12 +105,9 @@ Set-Location .\Andy
 
 示例成果见 [`experiments/hong-zhang/`](experiments/hong-zhang/)。
 
-示例实验的完整审计层会公开用户 Prompt、API 明确返回的推理文本、未定稿输出、失败草稿、评分返修、DAG 节点和核验过程，以便复核其确为 Andy 的运行产物；真实密钥、鉴权信息、本机个人路径和无关任务记忆仍会被隔离。
+示例实验的完整审计层公开了 Prompt、调用API 明确返回的推理文本、未定稿输出、失败草稿、评分返修、DAG 节点和核验过程，以便读者复核 Andy 的运行成果。
 
 ## 隐私与安全
-
-- 不要提交 `runtime/`、`.env`、`credentials.json`、会话、记忆或用户论文。
-- 不要把本地服务直接暴露到公网。
 - 上传的论文、提示词、模型响应和日志会保存在本机运行时目录中。
 - 发布实验前应对版权、个人信息、本机路径和模型载荷进行人工审查。
 
@@ -125,6 +120,4 @@ Set-Location .\Andy
 - [DAG 证明执行机制](docs/PROOF_DAG_EXECUTION.md)
 - [$x^3-x$ 工程回放](docs/X3_DAG_BENCHMARK.md)
 
-## 来源与许可
 
-Andy 基于 [DeepMathLLM/Moonshine](https://github.com/DeepMathLLM/Moonshine) 的 MIT 许可代码发展而来，并在此基础上增加了面向论文研究的求解、核验、问题生成、证明 DAG、长期记忆和本地前端。上游版权声明保留在 [`LICENSE`](LICENSE) 中，详细说明见 [`NOTICE.md`](NOTICE.md)。
