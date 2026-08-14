@@ -1,6 +1,6 @@
 # Andy 完整目录与文件说明
 
-本文档逐项说明 Andy 副本中的项目文件。`.venv/` 内部是 pip 自动安装的第三方包，数量很多且不属于 Andy 自身代码，因此只说明该目录整体；其余 Andy 源码、配置、agent、skill 和 tool 均在下文逐项列出。
+本文档逐项说明 Andy 项目中的文件。`.venv/` 内部是 pip 自动安装的第三方包，数量很多且不属于 Andy 自身代码，因此只说明该目录整体；其余 Andy 源码、配置、agent、skill 和 tool 均在下文逐项列出。
 
 ## 1. 顶层结构
 
@@ -8,8 +8,8 @@
 |---|---|
 | `.gitignore` | 忽略虚拟环境、Python 缓存、密钥和 Andy 运行产物，避免误提交。 |
 | `.venv/` | Andy 专用 Python 3.12 虚拟环境，包含 Andy 及其全部第三方依赖。可由安装脚本重建。 |
-| `LICENSE` | Andy 上游项目的 MIT 许可证。 |
-| `README.md` | Andy 副本的中文快速使用说明。 |
+| `LICENSE` | Andy 项目采用的 MIT 许可证。 |
+| `README.md` | Andy 的中文快速使用说明。 |
 | `pyproject.toml` | Python 构建、依赖、包发现和 `andy` 命令行入口配置。 |
 | `design/` | 用户确认的界面设计稿、MOSS 视觉参考及桌面/平板/手机 QA 证据。 |
 | `docs/` | 使用说明与目录文档。 |
@@ -25,7 +25,7 @@
 | 文件 | 作用 |
 |---|---|
 | `docs/REFERENCE_README.md` | Andy 的完整 CLI、配置、研究模式和运行时参考。 |
-| `docs/FILE_GUIDE.md` | 当前文件，即 Andy 副本的逐目录、逐文件说明。 |
+| `docs/FILE_GUIDE.md` | 当前文件，即 Andy 的逐目录、逐文件说明。 |
 | `docs/PROOF_DAG_EXECUTION.md` | 证明 DAG 的中文执行契约：原题复杂度路由、配置开关、规划/节点/组装工具边界、三维核验门槛、Run 内精确缓存、备用分支、旧链兜底、失败转移、前端投影和测试。 |
 | `scripts/setup-andy.ps1` | 创建 `.venv`、安装 Python/Web 依赖、初始化 `runtime/`，并默认安装和构建 React 前端；`-SkipFrontend` 可只准备 CLI。 |
 | `scripts/check-andy.ps1` | 检查 Andy 的实际导入路径、PDF/Web 依赖、模型提供商配置和前端构建入口。 |
@@ -475,12 +475,12 @@ Python 实现位于 `src/andy/tools/`；这里的 Markdown 文件负责告诉模
 | `workbench-tablet.png` | 768×1024 平板工作台重排验证截图。 |
 | `final-backend-intake.png` | 由最终 FastAPI 单服务托管前端后保存的新建研究页联调截图。 |
 
-## 14. 未复制的内容
+## 14. 未纳入仓库的内容
 
-以下内容不是启动所必需，因此没有从原目录复制：
+以下内容不是启动所必需，因此不纳入 GitHub 源码仓库：
 
-- `.git/` 和原仓库历史。
-- 原 `.venv/`、`__pycache__/` 和其他缓存。
-- 原工作区中的领域专用实验目录及其中 PDF、研究报告和 Markdown 产物。
-- 原 `andy-home` 的 databases、knowledge、memory、projects、sessions 等历史运行数据。
-- 原工作区的其他 PDF、输出目录和临时目录。
+- 本机仓库元数据、临时分支引用和开发缓存。
+- 本机 `.venv/`、`__pycache__/` 和其他缓存。
+- 本机工作区中的领域专用实验目录及其中 PDF、研究报告和 Markdown 产物。
+- 本机运行目录中的 databases、knowledge、memory、projects、sessions 等历史运行数据。
+- 本机工作区的其他 PDF、输出目录和临时目录。
