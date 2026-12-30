@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!LICENSE
+!docs/REFERENCE_README.md
+!deploy/andy-requirements.txt
+!src/andy/**
+!frontend/**
+frontend/node_modules/
+frontend/dist/
+frontend/output/
+**/__pycache__/
+**/.env*
+**/credentials.json
