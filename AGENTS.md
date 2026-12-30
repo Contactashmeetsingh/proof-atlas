@@ -17,6 +17,7 @@ This is a fork of Andy (`github.com/mowaiwaim/Andy`), an LLM math agent that spl
    gh auth status                          # must show the owner's GitHub account
    gh repo set-default --view              # must show the owner's proof-atlas fork
    ```
+   Your sandbox may not be able to read the macOS keychain, so `gh` can look logged out ("token is invalid") even when the owner is logged in. If that happens, report it and ask the human to confirm with `gh auth status` in their own terminal. Never run `gh auth login`, create tokens, or ask for one. From then on, commit locally and give the human the exact `git push` and `gh pr create` commands.
 1. The human named the task, e.g. "Do CX-05". Don't pick tasks yourself.
 2. Every file listed under **Needs** exists on `origin/main`. If one is missing, stop and say which.
 3. Read the task spec below and every contract it names in `contracts/`.
