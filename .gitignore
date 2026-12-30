@@ -44,3 +44,14 @@ tmp/
 !experiments/hong-zhang/hong-zhang-concise-report.pdf
 !experiments/hong-zhang/hong-zhang-audit-session.jsonl
 !experiments/hong-zhang/hong-zhang-audit-tool-events.jsonl
+
+# Proof Atlas
+.lake/
+node_modules/
+.ruff_cache/
+# Manim writes to media/ by default
+media/
+renders/
+# Upstream ignores *.jsonl and *.log everywhere; saved runs under fixtures/ must be tracked.
+!fixtures/**/*.jsonl
+!fixtures/**/*.log
