@@ -1,0 +1,27 @@
+#!/bin/sh
+# Usage: check-commits <git rev-list arguments>
+# Fails if any listed commit was not authored AND committed by the owner named in
+# .github/owner-identity, or if its message carries an AI attribution line.
+# Used by the pre-push hook (on your machine) and by the authorship CI job (on GitHub).
+set -eu
+root=$(git rev-parse --show-toplevel)
+ident_file="$root/.github/owner-identity"
+[ -f "$ident_file" ] || { echo "check-commits: missing $ident_file" >&2; exit 1; }
+expected=$(sed -n 's/.*<\(.*\)>.*/\1/p' "$ident_file" | head -n 1)
+[ -n "$expected" ] || { echo "check-commits: no email found in $ident_file" >&2; exit 1; }
+pattern=$(cat "$root/.githooks/ai-attribution.regex")
+
+fail=0
+for c in $(git rev-list "$@"); do
+  ae=$(git show -s --format=%ae "$c")
+  ce=$(git show -s --format=%ce "$c")
+  if [ "$ae" != "$expected" ] || [ "$ce" != "$expected" ]; then
+    echo "check-commits: $c author=$ae committer=$ce (expected $expected)" >&2
+    fail=1
+  fi
+  if git show -s --format=%B "$c" | grep -Eiq "$pattern"; then
+    echo "check-commits: $c has an AI attribution line in its message" >&2
+    fail=1
+  fi
+done
+exit "$fail"

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Runs on every commit. Blocks commits made under any identity other than the owner's,
+# and commit messages that credit an AI tool. Never bypass with --no-verify.
+set -eu
+root=$(git rev-parse --show-toplevel)
+expected=$(sed -n 's/.*<\(.*\)>.*/\1/p' "$root/.github/owner-identity" | head -n 1)
+author=$(git var GIT_AUTHOR_IDENT | sed -n 's/.*<\(.*\)>.*/\1/p')
+committer=$(git var GIT_COMMITTER_IDENT | sed -n 's/.*<\(.*\)>.*/\1/p')
+if [ "$author" != "$expected" ] || [ "$committer" != "$expected" ]; then
+  echo "commit-msg: identity is author=<$author> committer=<$committer>, expected <$expected>." >&2
+  echo "commit-msg: fix with: git config user.email \"$expected\"" >&2
+  exit 1
+fi
+pattern=$(cat "$root/.githooks/ai-attribution.regex")
+if grep -v '^#' "$1" | grep -Eiq "$pattern"; then
+  echo "commit-msg: remove the AI attribution line (Co-Authored-By, 'Generated with ...', etc.)." >&2
+  exit 1
+fi
+exit 0

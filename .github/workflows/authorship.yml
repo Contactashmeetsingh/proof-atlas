@@ -1,0 +1,16 @@
+name: authorship
+# Server-side copy of the local hooks: every commit in a PR must be authored and
+# committed by the owner, with no AI attribution. Make this a required check.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  authorship:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check every commit in this PR
+        run: sh .githooks/check-commits "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
