@@ -47,7 +47,7 @@ Set-Location .\Andy
 .\scripts\setup-andy.ps1
 ```
 
-在本机填写 API Key。真实密钥只应保存在安装生成的 `runtime/config/credentials.json` 中，可参考 [`config/credentials.example.json`](config/credentials.example.json)：
+在本机填写 API Key。真实密钥只应保存在安装生成的 `runtime/config/credentials.json` 中，可参考 [`config/credentials.example.json`](../../config/credentials.example.json)：
 
 ```json
 {
@@ -103,7 +103,7 @@ Set-Location .\Andy
 - Markdown、JSON、完整可追溯审计 PDF、数学阅读版 PDF 和精简 PDF；
 - 可恢复检查点和脱敏后的可追溯记录。
 
-示例成果见 [`experiments/hong-zhang/`](experiments/hong-zhang/)。
+示例成果见 [`experiments/hong-zhang/`](../../experiments/hong-zhang/)。
 
 示例实验的完整审计层公开了 Prompt、调用API 明确返回的推理文本、未定稿输出、失败草稿、评分返修、DAG 节点和核验过程，以便读者复核 Andy 的运行成果。
 
@@ -111,13 +111,13 @@ Set-Location .\Andy
 - 上传的论文、提示词、模型响应和日志会保存在本机运行时目录中。
 - 发布实验前应对版权、个人信息、本机路径和模型载荷进行人工审查。
 
-详见 [`SECURITY.md`](SECURITY.md)。
+详见 [`SECURITY.md`](../../SECURITY.md)。
 
 ## 文档
 
-- [完整使用参考](docs/REFERENCE_README.md)
-- [逐文件说明](docs/FILE_GUIDE.md)
-- [DAG 证明执行机制](docs/PROOF_DAG_EXECUTION.md)
-- [$x^3-x$ 工程回放](docs/X3_DAG_BENCHMARK.md)
+- [完整使用参考](../REFERENCE_README.md)
+- [逐文件说明](../FILE_GUIDE.md)
+- [DAG 证明执行机制](../PROOF_DAG_EXECUTION.md)
+- [$x^3-x$ 工程回放](../X3_DAG_BENCHMARK.md)
 
 
