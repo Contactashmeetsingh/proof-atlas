@@ -167,6 +167,8 @@ If you need a change in an area someone else owns, write it in a review comment 
 
 ## 8. What we know about Andy (from inspecting upstream, 2026-12-27)
 
+`docs/architecture.md` (CL-01) is the checked version, with line references. Where it differs from the notes below, trust it.
+
 - Python ≥3.10, FastAPI, React/Vite frontend. Setup scripts are **Windows PowerShell only** (`scripts/*.ps1`). No tests, no CI, no Docker upstream.
 - Docs are mostly **Chinese**. Key one: `docs/PROOF_DAG_EXECUTION.md` (§2 config switches and rollback, §6 verification thresholds and invariants, §7.2 verification cache, §7.3 frozen-node reuse, §8 failure transfer table, §10 test contract). Also `docs/REFERENCE_README.md` and `docs/FILE_GUIDE.md`.
 - DAG utilities: `src/andy/research/proof_graph.py`: `topological_sort`, `validate_proof_plan`, `descendant_ids`, `invalidate_descendants`, `content_hash`, `proof_node_interface_hash`.
@@ -183,9 +185,9 @@ Status key: `todo`, `ready`, `doing`, `review`, `done`. Only Claude edits this t
 
 | ID | Phase | Owner | Task | Needs | Status |
 |---|---|---|---|---|---|
-| YOU-01 | 0 | human | `gh` logged in as you; confirm the identity Claude shows; enable Actions | | ready |
-| CL-00 | 0 | claude | Create the GitHub repo under the owner's account + identity guardrails | YOU-01 | ready |
-| CL-01 | 0 | claude | Map Andy, ADR-001 (layout and tooling), README, repo skeleton | CL-00 | todo |
+| YOU-01 | 0 | human | `gh` logged in as you; confirm the identity Claude shows; enable Actions | | done |
+| CL-00 | 0 | claude | Create the GitHub repo under the owner's account + identity guardrails | YOU-01 | done |
+| CL-01 | 0 | claude | Map Andy, ADR-001 (layout and tooling), README, repo skeleton | CL-00 | review |
 | CX-01 | 0 | codex | Docker (Andy + Lean/Mathlib), Makefile, minimal CI | ADR-001 | todo |
 | YOU-06 | 0 | human | Branch protection: PR required, `authorship` + `ci` checks required | CX-01 | todo |
 | YOU-02 | 0 | human | Baseline Andy run on x³ − x, saved as fixture (add keys to `.env`) | CX-01 | todo |

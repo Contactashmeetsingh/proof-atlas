@@ -60,7 +60,7 @@ The repo should read like careful work by a student learning good engineering, b
 
 ## 4. Commands
 
-These are provisional until CL-01 confirms them; CX-01 creates them.
+Confirmed in ADR-001 (`docs/decisions/001-layout-and-tooling.md`). CX-01 creates them.
 
 ```bash
 make up            # start the compose stack
@@ -111,15 +111,16 @@ Check the PR against its task spec in `CLAUDE.md` and the contracts. Run its "Do
 Lemma statuses used everywhere: `pending | proved | statement_flagged | failed | blocked | unformalized`.
 
 ### CX-01: containers, Lean toolchain, Makefile, minimal CI (Phase 0)
-- **Needs:** `docs/decisions/001-*.md` (ADR-001).
-- **Paths:** `deploy/`, `atlas/lean_project/`, `Makefile`, `.github/workflows/ci.yml`, `Dockerfile.*`.
+- **Needs:** `docs/decisions/001-layout-and-tooling.md` (ADR-001). Read `docs/architecture.md` §6 too.
+- **Paths:** `deploy/`, `atlas/lean_project/`, `atlas/pyproject.toml`, `atlas/uv.lock`, `atlas/__init__.py`, `atlas/tests/`, `Makefile`, `.github/workflows/ci.yml`, `Dockerfile.*`.
 - **Build:**
-  - `Dockerfile.andy`: Python 3.11 slim, Andy installed, non-root, runs the Andy web app and CLI.
+  - `atlas/pyproject.toml`: the single Atlas project from ADR-001, with exact versions and a committed `uv.lock`.
+  - `Dockerfile.andy`: Python 3.11 slim, Andy installed, non-root, runs the Andy web app and CLI. Install Andy in editable mode with `frontend/dist` built, or it has no UI. `andy web` refuses non-loopback addresses, so start the app with uvicorn on `andy.web.app:create_app` (ADR-001, decision 6). Don't patch `src/andy/`.
   - `Dockerfile.lean`: elan with the toolchain from `atlas/lean_project/lean-toolchain` (matching the pinned Mathlib), Mathlib fetched with `lake exe cache get` (never compiled from source), and `Hello.lean` containing `example : (2 : ℝ) + 2 = 4 := by norm_num`.
   - `deploy/docker-compose.yml` with `andy` and `lean` services; Postgres and Redis come later.
   - The Makefile with the targets from §4. Targets that don't exist yet print `not implemented yet (CX-NN)` and exit 1.
   - `ci.yml`: ruff + pytest on push and PR (Python only for now), as a job named `ci`. It lives alongside the existing `authorship.yml`, which you don't touch.
-- **Done when:** `make lean-hello` exits 0 and prints `Lean OK`; `make andy-help` prints the Andy CLI help; `docker compose up andy` returns 200 from `/api/health`; both `ci` and `authorship` are green on the PR.
+- **Done when:** `make lean-hello` exits 0 and prints `Lean OK`; `make andy-help` prints the Andy CLI help; with `docker compose up andy` running, `http://localhost:8765/api/health` returns 200 from the host, and the port is published on `127.0.0.1` only; both `ci` and `authorship` are green on the PR.
 - **Notes:** the human is on a Mac, so check that it works on Apple Silicon (arm64) and say in the PR if any image is amd64-only. Report the image sizes. Don't commit `.lake/`.
 
 ### CX-02: Lean checker service (Phase 1)
