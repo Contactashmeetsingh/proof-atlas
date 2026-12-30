@@ -1,0 +1,21 @@
+#!/bin/sh
+# Runs before every git push. Blocks pushes to the original Andy repo and any commit
+# that is not the owner's. Never bypass with --no-verify.
+set -eu
+remote="$1"
+url="$2"
+case "$url" in
+  *mowaiwaim/Andy*|DISABLE)
+    echo "pre-push: refusing to push to the original Andy repo ($url)." >&2
+    exit 1 ;;
+esac
+hooks="$(git rev-parse --show-toplevel)/.githooks"
+is_zero() { case "$1" in *[!0]*) return 1 ;; *) return 0 ;; esac; }
+while read -r local_ref local_sha remote_ref remote_sha; do
+  is_zero "$local_sha" && continue                      # deleting a remote branch
+  if is_zero "$remote_sha"; then                        # new branch: check commits not already on GitHub
+    "$hooks/check-commits" "$local_sha" --not --remotes="$remote" --remotes=upstream
+  else
+    "$hooks/check-commits" "$remote_sha..$local_sha"
+  fi
+done
