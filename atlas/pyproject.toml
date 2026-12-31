@@ -9,7 +9,7 @@ requires-python = ">=3.11,<3.12"
 dependencies = []
 
 [tool.setuptools]
-packages = ["atlas"]
+# Let setuptools discover subpackages under this root, even in an unpacked sdist.
 package-dir = {atlas = "."}
 
 [dependency-groups]
