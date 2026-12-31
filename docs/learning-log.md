@@ -43,3 +43,24 @@ One short lesson per merged task.
   long proof and grades it whole. If an LLM still grades that path, it can
   overrule Lean. ADR-002 has to close this.
   </details>
+
+## CX-01: containers, Lean and CI (merged 2026-12-31)
+
+- **Built:** Andy and Lean each run in a container with one `make` command, and
+  GitHub runs the linter and tests on every pull request.
+- **Key idea:** test the thing you ship. On your Mac, tests import straight from
+  the source folder. A container installs a built package, which can be missing
+  files the source folder has.
+- **Gotcha:** the first version left every future service out of the built
+  package, and all 12 tests passed. The new tests build the package and look
+  inside it.
+- **Look at:** `atlas/tests/test_package.py:21` (builds the package the way a
+  container would, then checks what is in it)
+- **Check yourself:** `ci` is green on a pull request that changes
+  `Dockerfile.lean`. Do you know that the Lean image still builds?
+
+  <details><summary>Answer</summary>
+
+  No. `ci` only runs the linter and the Python tests. Until CX-06 adds a Lean
+  job, someone has to run `make lean-hello`.
+  </details>
