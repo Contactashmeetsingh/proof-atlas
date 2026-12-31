@@ -18,10 +18,16 @@ Andy serves the built UI at http://localhost:8765. Its API has no login,
 so Compose publishes only on loopback. The smoke test checks the writable
 runtime directory, port, health response and HTML entry point. It leaves
 Andy running. The named volume keeps Andy's data across `make down`.
-An optional root `.env` supplies runtime configuration. No keys are needed
-for these checks.
+No keys are needed for these checks. The optional root `.env` only supplies
+API keys. You still need to select a provider in Andy.
 
-Lean runs once and exits. Its first build downloads the locked toolchain
+Use the host installation for the [baseline run](../docs/baseline-run.md).
+In the container, an upstream font bug prevents PDF export. The Markdown
+report works.
+
+`make up` waits for Andy to become healthy. Lean is in a separate Compose
+profile so this command avoids the large Lean build. `make lean-hello`
+runs Lean once and exits. Its first build downloads the locked toolchain
 and precompiled Mathlib cache. Subsequent checks use the image without a
 network connection. Run `make lean-hello` to see compiler errors directly.
 When upgrading Mathlib, match its `lean-toolchain` and regenerate
