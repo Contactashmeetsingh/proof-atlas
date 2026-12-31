@@ -1,6 +1,13 @@
 [build-system]
-requires = ["setuptools==80.9.0"]
-build-backend = "setuptools.build_meta"
+requires = [
+    "hatchling==1.33.0",
+    "packaging==26.4",
+    "pathspec==1.1.1",
+    "pluggy==1.7.0",
+    "tomlkit==0.15.3",
+    "trove-classifiers==2026.9.21.13",
+]
+build-backend = "hatchling.build"
 
 [project]
 name = "proof-atlas"
@@ -8,9 +15,14 @@ version = "0.1.0"
 requires-python = ">=3.11,<3.12"
 dependencies = []
 
-[tool.setuptools]
-# Let setuptools discover subpackages under this root, even in an unpacked sdist.
-package-dir = {atlas = "."}
+[tool.hatch.build]
+include = ["**/*.py"]
+exclude = ["/tests", "/build", "/.venv", "/web", "/lean_project"]
+dev-mode-dirs = [".."]
+
+[tool.hatch.build.targets.wheel]
+# The project directory is itself the atlas package (ADR-001).
+sources = {"" = "atlas"}
 
 [dependency-groups]
 dev = ["pytest==8.4.2", "ruff==0.14.10"]

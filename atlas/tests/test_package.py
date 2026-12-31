@@ -30,9 +30,18 @@ def test_wheel_includes_service_packages(
         shutil.copy(source / filename, project)
     (service / "__init__.py").touch()
     (service / "app.py").touch()
+    for directory in ("tests", "build"):
+        unwanted = project / directory
+        unwanted.mkdir()
+        (unwanted / "__init__.py").touch()
+        (unwanted / "unwanted.py").touch()
 
     subprocess.run(["uv", "build", "--offline", *options], cwd=project, check=True)
     (wheel,) = (project / "dist").glob("*.whl")
     with ZipFile(wheel) as archive:
         assert "atlas/__init__.py" in archive.namelist()
         assert "atlas/sample_service/app.py" in archive.namelist()
+        assert not any(
+            name.startswith(("atlas/tests/", "atlas/build/"))
+            for name in archive.namelist()
+        )
