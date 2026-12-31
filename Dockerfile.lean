@@ -31,5 +31,7 @@ RUN lake env true
 # A dropped connection should only cost the missing archives on the next try.
 RUN --mount=type=cache,target=/home/lean/.cache/mathlib,uid=1000,gid=1000 \
     lake exe cache get || lake exe cache get
+# The downloader can succeed with missing archives. Check every import offline.
+RUN --network=none echo 'import Mathlib' | lake env lean --stdin
 COPY Hello.lean ./
 CMD ["lake", "env", "lean", "Hello.lean"]
