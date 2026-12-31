@@ -1,7 +1,10 @@
 FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS toolchain
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates=20250419+deb13u1 curl=8.14.1-2+deb13u7 \
-    git=1:2.47.3-0+deb13u1 zstd=1.5.7+dfsg-1+deb13u1 \
+# Pin the entire dependency tree to the dated archives in the base image.
+# Archived metadata expires, but apt still verifies Debian's signatures.
+RUN sed -i -e '/^URIs:/d' -e 's|^# http://snapshot.debian.org/|URIs: http://snapshot.debian.org/|' \
+        /etc/apt/sources.list.d/debian.sources \
+    && apt-get -o Acquire::Check-Valid-Until=false update --error-on=any \
+    && apt-get install -y --no-install-recommends ca-certificates curl git zstd \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 1000 lean
 USER lean
@@ -28,5 +31,7 @@ RUN lake env true
 # A dropped connection should only cost the missing archives on the next try.
 RUN --mount=type=cache,target=/home/lean/.cache/mathlib,uid=1000,gid=1000 \
     lake exe cache get || lake exe cache get
+# The downloader can succeed with missing archives. Check every import offline.
+RUN --network=none echo 'import Mathlib' | lake env lean --stdin
 COPY Hello.lean ./
 CMD ["lake", "env", "lean", "Hello.lean"]

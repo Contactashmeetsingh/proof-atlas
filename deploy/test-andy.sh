@@ -2,7 +2,11 @@
 # Exercise the mounted runtime home and the host port together.
 set -eu
 cd "$(dirname "$0")"
-docker compose up -d --build --wait andy
+if docker compose config --services | grep -qx lean; then
+    echo "The default stack should not build the one-shot Lean image" >&2
+    exit 1
+fi
+make -C .. up
 docker compose exec -T andy sh -ec 'test "$(id -u)" != 0 && test -w "$HOME/.andy/config"'
 binding=$(docker compose port andy 8765)
 echo "$binding"

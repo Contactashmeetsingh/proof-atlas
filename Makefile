@@ -5,10 +5,10 @@ FUTURE := test-lean test-int e2e chaos-test chaos-demo sandbox-test label eval-c
 .PHONY: up down andy-help lean-hello lint test $(FUTURE)
 
 up:
-	$(COMPOSE) up --build -d
+	$(COMPOSE) up --build --wait
 
 down:
-	$(COMPOSE) down
+	$(COMPOSE) --profile lean down
 
 andy-help:
 	$(COMPOSE) run --rm --build andy andy --help
