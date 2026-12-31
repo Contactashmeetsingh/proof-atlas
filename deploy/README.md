@@ -27,6 +27,11 @@ network connection. Run `make lean-hello` to see compiler errors directly.
 When upgrading Mathlib, match its `lean-toolchain` and regenerate
 `lake-manifest.json` with `lake update` in `atlas/lean_project`.
 
+The Lean image uses the dated Debian archives recorded in the pinned
+base image. This keeps older packages available when mirrors move on.
+To pick up Debian security fixes, refresh the base digest and check the
+snapshot dates in `/etc/apt/sources.list.d/debian.sources` before rebuilding.
+
 Atlas uses its own locked Python environment. Andy keeps its upstream
 project file, with container versions resolved separately using
 `uv pip compile --python 3.11 --universal pyproject.toml --no-annotate --no-header -o deploy/andy-requirements.txt`.
