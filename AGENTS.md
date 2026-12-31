@@ -22,7 +22,7 @@ This is a fork of Andy (`github.com/mowaiwaim/Andy`), an LLM math agent that spl
 2. Every file listed under **Needs** exists on `origin/main`. If one is missing, stop and say which.
 3. Read the task spec below and every contract it names in `contracts/`.
 4. Branch from fresh main: `git fetch origin && git switch -c codex/CX-XX-short-name origin/main`.
-5. Work only in the paths the task lists. You run in your own worktree (`../proof-atlas-codex`), separate from Claude's.
+5. Work only in the paths the task lists, plus the shared files at the top of §8. You run in your own worktree (`../proof-atlas-codex`), separate from Claude's.
 
 ## 3. Rules (non-negotiable)
 
@@ -110,6 +110,12 @@ Check the PR against its task spec in `CLAUDE.md` and the contracts. Run its "Do
 
 Lemma statuses used everywhere: `pending | proved | statement_flagged | failed | blocked | unformalized`.
 
+**Shared files.** Besides its own **Paths**, any task may edit these, but only as far as its own work needs:
+- `Makefile`: replace the task's own `not implemented yet (CX-NN)` targets, and extend `lint` and `test` to cover its code.
+- `atlas/tests/test_makefile.py`: remove those same targets from `FUTURE_TARGETS`. That test expects them to fail, so `ci` goes red if you leave them in. This doesn't weaken a test (§3 rule 7), because the target now has its own suite. Delete the file once the list is empty.
+- `atlas/pyproject.toml` and `atlas/uv.lock`: add the task's dependencies to its own optional extra (ADR-001), pinned, with the reason in the PR body. Register any pytest markers it needs.
+- `atlas/common/config.py` and `.env.example`: add the settings the task needs, with no real values. The first task that needs a setting creates `config.py`, with `atlas/common/__init__.py` and a test.
+
 ### CX-01: containers, Lean toolchain, Makefile, minimal CI (Phase 0)
 - **Needs:** `docs/decisions/001-layout-and-tooling.md` (ADR-001). Read `docs/architecture.md` §6 too.
 - **Paths:** `deploy/`, `atlas/lean_project/`, `atlas/pyproject.toml`, `atlas/uv.lock`, `atlas/__init__.py`, `atlas/tests/`, `Makefile`, `.github/workflows/ci.yml`, `Dockerfile.*`.
@@ -125,7 +131,7 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 
 ### CX-02: Lean checker service (Phase 1)
 - **Needs:** `contracts/lean_check.md`, `contracts/lean_check.schema.json`.
-- **Paths:** `atlas/lean_checker/`, `deploy/`.
+- **Paths:** `atlas/lean_checker/`, `deploy/`, `Dockerfile.lean`.
 - **Build:** a FastAPI service with `POST /check`, `GET /health` and `GET /version`. It assembles the Lean file exactly as the contract says (the checker writes the theorem line; the proof body is indented under it); runs `lake env lean` on a temp file with a timeout; parses messages into {severity, line, col, text}; runs `#print axioms` on the final theorem; and enforces the axiom whitelist, the banned-token list and the column-0/top-level-command rejection. The container has no network access at check time and a memory limit.
 - **Tests (`make test-lean`):** good proof → `proved`; wrong proof → `error`; `sorry` → `rejected`; `admit` → `rejected`; extra `axiom` → `rejected`; `native_decide` → `rejected`; infinite loop → `timeout`; column-0 injection of a second theorem → `rejected`; `set_option debug.skipKernelTC` → `rejected`; lemma B using a proved dependency A → `proved`; statement mode with `sorry` → `statement_ok`; a statement that doesn't elaborate → `error`.
 - **Done when:** all of the above pass, and p50 check latency is reported in the PR.
@@ -140,7 +146,7 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 
 ### CX-04: statement checker + mutation suite (Phase 3)
 - **Needs:** `contracts/statement_check.md`, prompts in `atlas/prompts/statement_check/`.
-- **Paths:** `atlas/statement_check/`, `reports/statement_check.md`.
+- **Paths:** `atlas/statement_check/`, `reports/statement_check.md`, `fixtures/cassettes/`, `atlas/common/llm/` (the second-family provider).
 - **Build:** back-translation (model family B) → comparison judge → contradictory-hypothesis probe through the Lean checker (try `False` from the hypotheses with a small automation budget). A mutation generator follows Claude's catalog, applied to a seed set of correct statements. Report the catch rate and the false-flag rate.
 - **Done when:** the planted `Set.Ici 1` in place of `Set.Ici (1 / Real.sqrt 3)` is flagged; at least 20 mutations are scored in `reports/statement_check.md`; CI replays every LLM call from cassettes.
 
@@ -157,13 +163,13 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 
 ### CX-07: proof map web app (Phase 5)
 - **Needs:** CX-05 endpoints.
-- **Paths:** `atlas/web/`.
+- **Paths:** `atlas/web/`, `.github/workflows/ci.yml` (Node setup and the e2e job).
 - **Build:** Vite + React + TypeScript, `@xyflow/react` with dagre layout and KaTeX for math. One status badge per lemma, with a distinct "LLM-only" style for `unformalized`. A side panel shows the English statement, the Lean statement, the explanation and an animation slot. It must work at 400px width.
 - **Done when:** `make e2e` opens the x³ − x proof, clicks a lemma and sees its badge and explanation, using fixture data only.
 
 ### CX-08: Redis Streams queue and workers (Phase 6)
 - **Needs:** ADR-004, `contracts/render_job.md`.
-- **Paths:** `atlas/worker/`, `deploy/` (add Redis).
+- **Paths:** `atlas/worker/`, `deploy/` (add Redis), `atlas/api/` (only the `render_jobs` model and its migration).
 - **Build:** a consumer group, a Postgres `render_jobs` table with `UNIQUE(job_key)`, lease + heartbeat, reclaim of stale entries (`XAUTOCLAIM`), a guarded `running → succeeded` transition and deterministic output paths.
 - **Done when (`make chaos-test`):** with 2 workers, 5 jobs and a fake slow renderer, `SIGKILL` one worker mid-job; all 5 jobs end `succeeded`, each with exactly one output and exactly one success transition. `make chaos-demo` shows the same thing slowly, with readable logs.
 
@@ -175,7 +181,7 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 
 ### CX-10: frames, checker client, labeling tool, eval (Phase 7)
 - **Needs:** `configs/checker/v1.yaml`, `atlas/prompts/layout_check/v1.md`, `docs/labeling-guide.md`.
-- **Paths:** `atlas/eval/`, `atlas/checker/`.
+- **Paths:** `atlas/eval/`, `atlas/checker/`, `atlas/common/llm/` (image input).
 - **Build:** an ffmpeg frame sampler; a vision-LLM checker client that returns JSON {cluttered, issues[]} and caches by (config hash, frame hash); `make label`, a tiny local page that shows a frame, takes key C (cluttered) or K (clean) and writes `labels.csv`; and an eval script reporting precision, recall, F1, cost per frame and p50/p95 latency on the dev and test splits.
 - **Done when:** `make eval-checker CONFIG=configs/checker/v1.yaml` prints the table, and a second run makes zero API calls.
 
@@ -191,6 +197,6 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 - **Done when:** a deliberately worse config makes the gate fail in CI; `make rollback` restores the previous champion, and the served checker picks it up.
 
 ### CX-13: metrics, dashboards, alerts (Phase 8)
-- **Paths:** `deploy/prometheus/`, `deploy/grafana/`, plus metrics hooks in the services.
+- **Paths:** `deploy/prometheus/`, `deploy/grafana/`, `deploy/docker-compose.yml`, plus metrics hooks in `atlas/common/` and the services.
 - **Build:** Prometheus metrics for request latency and errors (all APIs), queue depth and job outcomes (worker), Lean pass rate and check latency (checker), LLM cost in USD from token usage, and the share of frames flagged. Grafana dashboards and alert rules are provisioned from files in the repo.
 - **Done when:** `make up` brings up a Grafana dashboard showing live values, and an alert fires when the flagged share leaves its normal band in a test.

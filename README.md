@@ -22,14 +22,15 @@ math problem --> Andy finds a proof --> Lean checks each lemma --> clickable pro
 |---|---|
 | Andy, unmodified, run from the command line or its web page | works, needs your own API keys |
 | Map of Andy's code ([docs/architecture.md](docs/architecture.md)) | done |
-| Containers, Lean toolchain, CI tests | not started |
+| Andy and Lean in containers ([deploy/README.md](deploy/README.md)) | works on Apple Silicon, not tested elsewhere |
+| Lint and unit tests in CI | works, does not build the containers |
 | Lean checker and its use inside Andy | not started |
 | Check that a Lean statement matches the English lemma | not started |
 | Database, API, proof map, explanations, animations | not started |
 | Layout checker with monitoring and rollback | not started |
 
-Nothing in this repo has been checked by Lean yet. Until that changes, treat
-every proof it produces as unverified.
+Lean has only checked a one-line example (2 + 2 = 4) so far. It has not checked
+any of Andy's proofs, so treat every proof this repo produces as unverified.
 
 ## Run Andy
 
