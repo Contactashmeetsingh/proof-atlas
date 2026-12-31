@@ -1,0 +1,32 @@
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS toolchain
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates=20250419+deb13u1 curl=8.14.1-2+deb13u7 \
+    git=1:2.47.3-0+deb13u1 zstd=1.5.7+dfsg-1+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
+RUN useradd --create-home --uid 1000 lean
+USER lean
+WORKDIR /home/lean
+ENV PATH="/home/lean/.elan/bin:${PATH}"
+RUN set -eu; arch=$(uname -m); \
+    case "$arch" in \
+      aarch64) sha=dd69d970f615ebe74e2a54cd193f8b7471d1d5facef624808f14f290dec8ee62 ;; \
+      x86_64) sha=f81c2e48c1588d4612cd2c8851947898a45ac8d72748a07dff3a5694f1cf589b ;; \
+      *) echo "Unsupported architecture: $arch" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/leanprover/elan/releases/download/v4.1.2/elan-$arch-unknown-linux-gnu.tar.gz" -o elan.tar.gz; \
+    echo "$sha  elan.tar.gz" | sha256sum -c -; \
+    tar xzf elan.tar.gz; ./elan-init -y --default-toolchain none; \
+    rm elan.tar.gz elan-init
+COPY lean-toolchain ./
+RUN elan toolchain install "$(cat lean-toolchain)" && lean --version
+COPY lakefile.toml ./
+
+FROM toolchain
+COPY lake-manifest.json ./
+# Resolve the locked checkouts separately so a cache retry can reuse them.
+RUN lake env true
+# A dropped connection should only cost the missing archives on the next try.
+RUN --mount=type=cache,target=/home/lean/.cache/mathlib,uid=1000,gid=1000 \
+    lake exe cache get || lake exe cache get
+COPY Hello.lean ./
+CMD ["lake", "env", "lean", "Hello.lean"]
