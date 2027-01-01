@@ -30,7 +30,7 @@ def test_wheel_includes_service_packages(
         shutil.copy(source / filename, project)
     (service / "__init__.py").touch()
     (service / "app.py").touch()
-    for directory in ("tests", "build"):
+    for directory in ("tests", "build", "sample_service/tests"):
         unwanted = project / directory
         unwanted.mkdir()
         (unwanted / "__init__.py").touch()
@@ -42,6 +42,8 @@ def test_wheel_includes_service_packages(
         assert "atlas/__init__.py" in archive.namelist()
         assert "atlas/sample_service/app.py" in archive.namelist()
         assert not any(
-            name.startswith(("atlas/tests/", "atlas/build/"))
+            name.startswith(
+                ("atlas/tests/", "atlas/build/", "atlas/sample_service/tests/")
+            )
             for name in archive.namelist()
         )
