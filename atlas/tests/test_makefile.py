@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 FUTURE_TARGETS = {
-    "test-lean": "CX-02",
     "test-int": "CX-05",
     "e2e": "CX-07",
     "chaos-test": "CX-08",

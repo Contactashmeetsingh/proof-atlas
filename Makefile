@@ -1,8 +1,8 @@
 COMPOSE := docker compose -f deploy/docker-compose.yml
 UV := uv run --locked
-FUTURE := test-lean test-int e2e chaos-test chaos-demo sandbox-test label eval-checker gate promote rollback
+FUTURE := test-int e2e chaos-test chaos-demo sandbox-test label eval-checker gate promote rollback
 
-.PHONY: up down andy-help lean-hello lint test $(FUTURE)
+.PHONY: up down andy-help lean-hello lint test test-lean $(FUTURE)
 
 up:
 	$(COMPOSE) up --build --wait
@@ -23,7 +23,12 @@ lint:
 test:
 	cd atlas && $(UV) pytest -q
 
-test-lean: task = CX-02
+test-lean:
+	$(COMPOSE) run --rm --build -T \
+		-v "$(CURDIR)/contracts/lean_check.cases.json:/tmp/cases.json:ro" \
+		-v "$(CURDIR)/atlas/lean_checker/tests/run_cases.py:/tmp/run_cases.py:ro" \
+		lean python -u /tmp/run_cases.py
+
 test-int: task = CX-05
 e2e: task = CX-07
 chaos-test chaos-demo: task = CX-08
