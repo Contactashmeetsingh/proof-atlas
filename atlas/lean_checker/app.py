@@ -1,20 +1,18 @@
 """Local Lean checker. Run in the pinned Lake project directory."""
 
 import json
-import os
-import signal
 import subprocess
 import time
 import tomllib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from threading import BoundedSemaphore, Event, Thread
 
 from fastapi import FastAPI, HTTPException
 from jsonschema import Draft202012Validator
 
+from .runner import run, warm_up
 from .source import Source, banned_text, verdict
 
 schema = json.loads(Path("lean_check.schema.json").read_text())
@@ -26,34 +24,9 @@ ready = Event()
 slots = BoundedSemaphore(3)
 
 
-def _run(text: str, timeout: int) -> tuple[list[dict], int]:
-    with NamedTemporaryFile(suffix=".lean", mode="w", encoding="utf-8") as file:
-        file.write(text)
-        file.flush()
-        with subprocess.Popen(
-            ["lake", "env", "lean", "--json", file.name],
-            start_new_session=True,
-            stdout=subprocess.PIPE,
-        ) as proc:
-            try:
-                output, _ = proc.communicate(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                # Lake launches Lean as a child. Killing only Lake leaks the proof.
-                os.killpg(proc.pid, signal.SIGKILL)
-                raise
-    return [json.loads(line) for line in output.splitlines()], proc.returncode
-
-
-def _warm() -> None:
-    raw, code = _run("import Mathlib\n", 180)
-    if code or any(m["severity"] == "error" for m in raw):
-        raise RuntimeError("Mathlib warm-up failed")
-    ready.set()
-
-
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    Thread(target=_warm, daemon=True).start()
+    Thread(target=warm_up, args=(ready,), daemon=True).start()
     yield
 
 
@@ -81,7 +54,7 @@ def _judge(query: dict) -> dict:
         )
     source = Source(query)
     try:
-        return verdict(source, *_run(source.text, query.get("timeout_s", 60)))
+        return verdict(source, *run(source.text, query.get("timeout_s", 60)))
     except subprocess.TimeoutExpired:
         return {"status": "timeout"}
     except RuntimeError as error:
