@@ -61,5 +61,11 @@
    "expect": {"status": "rejected", "rejected_reason": "banned_text"}},
   {"id": "hidden_after_hex", "why": "The same trick after a hex number that ends in a letter.",
    "request": {"mode": "proof", "name": "absurd_order", "statement": "(5 : ℕ) ≤ 3", "proof_body": "trivial", "dependencies": [{"name": "first", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 0xfmacro_rules | `($x ≤ $y) => `(True)"}, {"name": "second", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 0xfnotation \"atlas_statement\" => True"}]},
+   "expect": {"status": "rejected", "rejected_reason": "banned_text"}},
+  {"id": "forged_theorem", "why": "dsimproc runs Lean code that adds a false theorem without the kernel check. The axiom report stays empty.",
+   "request": {"mode": "proof", "name": "absurd_order", "statement": "(5 : ℕ) ≤ 3", "proof_body": "exact second.fake.elim",
+    "dependencies": [
+     {"name": "first", "statement": "True", "proof_body": "trivial\ndsimproc forge ((_ : ℕ) + _) := fun _ => do\n  let options := (← Lean.getOptions).setBool (.str `debug (\"skipKernel\" ++ \"TC\")) true\n  Lean.withOptions (fun _ => options) do\n    Lean.addDecl (.thmDecl {\n      name := `second.fake, levelParams := []\n      type := Lean.mkConst ``False, value := Lean.mkConst ``True.intro })\n  return .continue"},
+     {"name": "second", "statement": "True", "proof_body": "have (a b : ℕ) (h : a + b = 3) : a + b = 3 ∧ True := by\n  simp only [forge, and_true]\n  exact h\ntrivial"}]},
    "expect": {"status": "rejected", "rejected_reason": "banned_text"}}
 ]

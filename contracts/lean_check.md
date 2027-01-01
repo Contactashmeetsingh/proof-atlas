@@ -1,11 +1,16 @@
-# Contract: Lean check (version 1)
+# Contract: Lean check (version 2)
 
 The checker answers one question: does Lean accept this proof of this exact
 statement? It calls no language model. CX-02 builds it, CL-03 and CX-03 use it.
 
 - `lean_check.schema.json` is the exact shape of requests and responses.
-- `lean_check.cases.json` is the test suite: 21 requests with the answer each
-  must get. All of them were run on Lean 4.37.1.
+- `lean_check.banned.json` is the text the checker refuses. Load it, don't copy it.
+- `lean_check.cases.json` is the test suite: 22 requests with the answer each
+  must get.
+- `lean_check.commands.lean` prints every token that can start a Lean command.
+
+Version 2 adds the kernel recheck and bans every Lean command. Version 1 could
+mark `5 ≤ 3` as `proved` when a dependency used the command `dsimproc`.
 
 ## Endpoints
 
@@ -17,8 +22,9 @@ statement? It calls no language model. CX-02 builds it, CL-03 and CX-03 use it.
 
 A failure of the checker is not a verdict on the proof. Send 422 for a request
 that breaks the schema or repeats a name, 503 when busy or not ready, and 500 if
-Lean crashes, runs out of memory or gives no axiom report. Callers may retry 503
-and 500, and must never record them as a failed proof.
+Lean crashes, runs out of memory or gives no axiom report, or if the recheck
+fails to run. Callers may retry 503 and 500, and must never record them as a
+failed proof.
 
 ## Verdicts
 
@@ -27,10 +33,11 @@ Apply these in order; the first match wins.
 | Status | When |
 |---|---|
 | `rejected`, reason `banned_text` | The text check below finds something. Lean is not run. |
-| `timeout` | Lean ran longer than `timeout_s`. Kill the whole process group. |
+| `timeout` | Lean and the recheck together ran longer than `timeout_s`. Kill the whole process group. |
 | `error` | Lean reported at least one error. |
 | `statement_ok` | Statement mode, no errors. |
 | `rejected`, reason `axiom_not_allowed` | The proof uses an axiom other than `propext`, `Classical.choice`, `Quot.sound`. |
+| `rejected`, reason `kernel_recheck` | The recheck below found a problem. |
 | `proved` | Everything else. |
 
 A proof that hits Lean's own heartbeat limit is an `error`. Time spent waiting
@@ -64,7 +71,7 @@ theorem atlas_guard : atlas_statement := <name>
 
 Dependencies keep the order they arrive in, ancestors first. In statement mode
 there are no dependencies, the proof body is `sorry`, and the last two lines are
-left out. Run the file with `lake env lean --json`.
+left out.
 
 - **`autoImplicit false`**: otherwise Lean turns a mistyped name into a new
   variable, and `n + 0 = n` passes with no `n` defined.
@@ -79,15 +86,18 @@ left out. Run the file with `lake env lean --json`.
 Applied to every name, statement and proof body, dependencies included. Comments
 are not exempt, because stripping them correctly is its own source of bugs.
 
-- **Anywhere in the text:** `sorry`, `admit`, `native_decide`, `skipKernelTC`,
-  `implemented_by`, `atlas_`, `#`, `@[`, `0x`, `0X`.
-- **As a word, by the rule below:** `axiom unsafe extern opaque theorem lemma def abbrev
-  example instance structure class inductive coinductive mutual notation notation3
-  infix infixl infixr prefix postfix syntax macro macro_rules elab elab_rules
-  simproc declare_syntax_cat namespace section end open export universe variable
-  include omit attribute set_option local scoped private protected noncomputable
-  partial initialize import deriving run_tac run_cmd run_elab run_meta by_elab`.
-- **In names and statements only:** `:=`, `--`, `/-`, `-/`.
+`lean_check.banned.json` has three lists:
+
+- `anywhere`: banned wherever the characters appear.
+- `words`: banned as a word, by the rule below.
+- `names_and_statements`: also banned in names and statements, but not in proofs.
+
+`words` holds every word that can start a command in the pinned Lean and Mathlib,
+plus `extern`, `run_tac` and `by_elab`. To keep it complete, `make test-lean`
+must run `lean_check.commands.lean` and fail if the text check lets any printed
+token through. The exceptions are `?`, `$`, `/--` and `/-!`: a search, a
+placeholder and two kinds of comment, none of which can define anything. After a
+Mathlib upgrade, this test names the words to add.
 
 A word counts unless an ASCII letter or `_` comes right before it, or an ASCII
 letter, digit or `_` right after it:
@@ -99,6 +109,25 @@ numbers are banned because they can end in a letter.
 This bans some honest proofs, such as ones using `open Real in`, `h.prefix` or
 `set_option maxHeartbeats`. The detail names the banned text, so the prover can
 try again without it.
+
+## Kernel recheck
+
+A tactic or a command can run code that adds a theorem without the kernel
+checking it. The axiom report does not show this. So before answering `proved`,
+check the compiled file again with `leanchecker`, which is part of the toolchain.
+
+1. Give each request its own temporary directory `D` and write `D/Check.lean`.
+2. Run `lake env lean --json --root=D -o D/Check.olean D/Check.lean`.
+3. If the verdict would be `proved`, run `leanchecker Check` with `D` added to the
+   `LEAN_PATH` that `lake env` sets.
+
+Exit code 0 means `proved`. A non-zero exit with stderr that starts with
+`leanchecker found a problem in` means `kernel_recheck`, with the first 4,000
+characters of stderr as the detail. Anything else is a 500, because `leanchecker` also exits with 1 when it
+can't find the file.
+
+The text check stops `forged_theorem` first, so also test the recheck on its own:
+build that case's file without the text check and expect `kernel_recheck`.
 
 ## Messages
 
@@ -114,8 +143,9 @@ Loading Mathlib takes about 5 to 10 seconds once it is in memory, and took over
 45 seconds on a cold start. Right after an image build it has taken more than 180.
 Load it once before reporting healthy. If that load fails or runs out of time, try
 again or exit so the container restarts; never stay up and not ready for good.
-Three checks at a time peaked at 2.5 GB. The container has no network, runs as a non-root user
-and has a memory limit.
+Three checks at a time peaked at 2.5 GB before the recheck was added. The recheck
+adds about 3 seconds to a proof, or 7 with three checks running. The container has
+no network, runs as a non-root user and has a memory limit.
 
 Cache keys must include `contract_version`, `lean_version` and `mathlib_rev`.
 
@@ -123,7 +153,7 @@ Cache keys must include `contract_version`, `lean_version` and `mathlib_rev`.
 
 - `proved` means the Lean statement is true. Whether it says the same as the
   English lemma is the statement check's job (CL-04).
-- The guard and the axiom report are a second layer, not a full one. They stop a
-  proof that changes the statement or adds an axiom. A command that gets past the
-  text check can also redefine the guard. Proofs here come from our own prover. To
-  accept them from strangers, compare the compiled theorem outside the file.
+- The recheck confirms that each theorem follows from its own Lean statement. It
+  can't see that a command changed what the guard means, so the text check still
+  matters. Proofs here come from our own prover. To accept them from strangers,
+  compare the compiled theorem outside the file.
