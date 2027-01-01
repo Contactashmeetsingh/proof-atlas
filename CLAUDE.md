@@ -148,7 +148,7 @@ If you need a change in an area someone else owns, write it in a review comment 
 ### Lean
 1. **Freeze the statement first.** The LLM produces the Lean *statement*, the checker confirms it elaborates (statement mode allows `sorry`), the statement check passes, and then it's frozen. Only after that does the LLM produce a proof.
 2. **The LLM supplies only the proof body.** The checker writes `theorem <name> : <frozen statement> := by` itself and indents the body under it.
-3. **Reject cheats.** Axiom whitelist: `propext`, `Classical.choice`, `Quot.sound` only, checked with `#print axioms` on the final theorem. Reject any proof body that contains a line at column 0, a top-level command, `sorry`, `admit`, `axiom`, `unsafe`, `implemented_by`, `extern`, `skipKernelTC`, `#exit`, or `native_decide`.
+3. **Reject cheats.** Axiom whitelist: `propext`, `Classical.choice`, `Quot.sound` only, checked with `#print axioms` on the final theorem. Reject any text that contains a banned word from `contracts/lean_check.md`. Indentation is no protection, because Lean accepts an indented command. The checker also fixes the statement's meaning before any proof text and makes Lean confirm the finished theorem against it.
 4. **Dependencies:** check lemmas in topological order. A child's file includes the verified Lean code of its proved ancestors. If an ancestor isn't `proved`, the child is `blocked`, not checked.
 5. **Statuses** (one enum, used everywhere): `pending`, `proved`, `statement_flagged`, `failed`, `blocked`, `unformalized`. `unformalized` means formalization failed after *k* attempts; Andy's LLM grader is the fallback and the UI must label it "LLM-only".
 6. **Pin versions.** Every result records the Lean toolchain and Mathlib revision.
@@ -190,8 +190,8 @@ Status key: `todo`, `ready`, `doing`, `review`, `done`. Only Claude edits this t
 | CL-01 | 0 | claude | Map Andy, ADR-001 (layout and tooling), README, repo skeleton | CL-00 | done |
 | CX-01 | 0 | codex | Docker (Andy + Lean/Mathlib), Makefile, minimal CI | ADR-001 | done |
 | YOU-06 | 0 | human | Branch protection: PR required, `authorship` + `ci` checks required | CX-01 | done |
-| YOU-02 | 0 | human | Baseline Andy run on x³ − x, saved as fixture (add keys to `.env`) | CX-01 | ready |
-| CL-02 | 1 | claude | Lean check contract | CL-01 | todo |
+| YOU-02 | 0 | human | Baseline Andy run on x³ − x, saved as fixture. Postponed by the owner to save money; CX-05 needs it | CX-01 | todo |
+| CL-02 | 1 | claude | Lean check contract | CL-01 | review |
 | CX-02 | 1 | codex | Lean checker service | CL-02 | todo |
 | YOU-03 | 1 | human | Three hand-written Lean proofs as fixtures | CX-02 | todo |
 | CL-03 | 2 | claude | Lean adapter inside Andy + formalizer contract + prompts | CX-02 | todo |
