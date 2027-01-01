@@ -15,8 +15,8 @@ editing the same files.
 1. **Andy's files stay where upstream put them.** The root `pyproject.toml`
    remains Andy's. We edit `src/andy/` only for the verifier swap (CL-03).
 2. **One Python project for all of Atlas:** `atlas/pyproject.toml` with one
-   `atlas/uv.lock`. The import name is `atlas`
-   (`package-dir = {"atlas" = "."}`). Each service's own dependencies go in an
+   `atlas/uv.lock`. The import name is `atlas`; Hatchling builds the package and
+   maps the project folder to that name. Each service's own dependencies go in an
    optional extra (`api`, `worker`, ...), so an image installs only what it needs.
 3. **Python 3.11**, managed by `uv`. **`ruff`** lints and formats, **`pytest`**
    tests. Both cover `atlas/` only; reformatting Andy would make every upstream
@@ -40,6 +40,7 @@ editing the same files.
 |---|---|---|
 | Python projects | One per service | A lockfile per service to keep in step, and shared code in `atlas/common` would need publishing or path tricks. Revisit if two services need conflicting versions. |
 | Python projects | Add Atlas to Andy's root project | Every upstream change to `pyproject.toml` would conflict, and Atlas would inherit unpinned ranges. |
+| Build tool | setuptools, the first choice here | With a fixed package list it left new services out of the built package. With discovery it also picked up tests and old build output (CX-01). |
 | Python version | 3.13 | Nothing here needs it. 3.11 satisfies Andy's `>=3.10` and is the version CL-01 tested. |
 | Andy in a container | Patch the loopback check | A permanent difference from upstream for a problem that configuration solves. |
 | Andy in a container | A TCP forwarder beside `andy web` | Works, but adds a package and a second process to supervise. |
@@ -47,6 +48,8 @@ editing the same files.
 ## Consequences
 
 - CX-01 creates `atlas/pyproject.toml` and `atlas/uv.lock`, with exact versions.
+- Only Python files go into the Atlas package. A service that reads other files
+  at run time, such as prompts, must add them to `atlas/pyproject.toml`.
 - Andy must be installed in editable mode from a full checkout. It finds its web
   files at `<repo>/frontend/dist`, so a normal wheel install has no UI.
 - A request to Andy from another container must send `Host: localhost`, or Andy

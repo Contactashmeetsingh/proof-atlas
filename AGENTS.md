@@ -113,7 +113,7 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 **Shared files.** Besides its own **Paths**, any task may edit these, but only as far as its own work needs:
 - `Makefile`: replace the task's own `not implemented yet (CX-NN)` targets, and extend `lint` and `test` to cover its code.
 - `atlas/tests/test_makefile.py`: remove those same targets from `FUTURE_TARGETS`. That test expects them to fail, so `ci` goes red if you leave them in. This doesn't weaken a test (§3 rule 7), because the target now has its own suite. Delete the file once the list is empty.
-- `atlas/pyproject.toml` and `atlas/uv.lock`: add the task's dependencies to its own optional extra (ADR-001), pinned, with the reason in the PR body. Register any pytest markers it needs.
+- `atlas/pyproject.toml` and `atlas/uv.lock`: add the task's dependencies to its own optional extra (ADR-001), pinned, with the reason in the PR body. Register any pytest markers it needs. Only Python files are packaged, so list any other file the code reads at run time, such as prompts.
 - `atlas/common/config.py` and `.env.example`: add the settings the task needs, with no real values. The first task that needs a setting creates `config.py`, with `atlas/common/__init__.py` and a test.
 
 ### CX-01: containers, Lean toolchain, Makefile, minimal CI (Phase 0)
@@ -133,6 +133,7 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 - **Needs:** `contracts/lean_check.md`, `contracts/lean_check.schema.json`.
 - **Paths:** `atlas/lean_checker/`, `deploy/`, `Dockerfile.lean`.
 - **Build:** a FastAPI service with `POST /check`, `GET /health` and `GET /version`. It assembles the Lean file exactly as the contract says (the checker writes the theorem line; the proof body is indented under it); runs `lake env lean` on a temp file with a timeout; parses messages into {severity, line, col, text}; runs `#print axioms` on the final theorem; and enforces the axiom whitelist, the banned-token list and the column-0/top-level-command rejection. The container has no network access at check time and a memory limit.
+- **Packaging, first commit:** `atlas/pyproject.toml` leaves out only the top-level `tests/`, so tests inside a service would ship in its image. Exclude `tests` at any depth and extend `test_wheel_includes_service_packages` to cover it. Install Atlas in the image with `uv sync --locked --no-editable`; an editable install works only from a folder named `atlas`.
 - **Tests (`make test-lean`):** good proof → `proved`; wrong proof → `error`; `sorry` → `rejected`; `admit` → `rejected`; extra `axiom` → `rejected`; `native_decide` → `rejected`; infinite loop → `timeout`; column-0 injection of a second theorem → `rejected`; `set_option debug.skipKernelTC` → `rejected`; lemma B using a proved dependency A → `proved`; statement mode with `sorry` → `statement_ok`; a statement that doesn't elaborate → `error`.
 - **Done when:** all of the above pass, and p50 check latency is reported in the PR.
 

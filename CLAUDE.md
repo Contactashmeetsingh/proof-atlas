@@ -188,9 +188,9 @@ Status key: `todo`, `ready`, `doing`, `review`, `done`. Only Claude edits this t
 | YOU-01 | 0 | human | `gh` logged in as you; confirm the identity Claude shows; enable Actions | | done |
 | CL-00 | 0 | claude | Create the GitHub repo under the owner's account + identity guardrails | YOU-01 | done |
 | CL-01 | 0 | claude | Map Andy, ADR-001 (layout and tooling), README, repo skeleton | CL-00 | done |
-| CX-01 | 0 | codex | Docker (Andy + Lean/Mathlib), Makefile, minimal CI | ADR-001 | doing |
-| YOU-06 | 0 | human | Branch protection: PR required, `authorship` + `ci` checks required | CX-01 | todo |
-| YOU-02 | 0 | human | Baseline Andy run on x³ − x, saved as fixture (add keys to `.env`) | CX-01 | todo |
+| CX-01 | 0 | codex | Docker (Andy + Lean/Mathlib), Makefile, minimal CI | ADR-001 | done |
+| YOU-06 | 0 | human | Branch protection: PR required, `authorship` + `ci` checks required | CX-01 | done |
+| YOU-02 | 0 | human | Baseline Andy run on x³ − x, saved as fixture (add keys to `.env`) | CX-01 | ready |
 | CL-02 | 1 | claude | Lean check contract | CL-01 | todo |
 | CX-02 | 1 | codex | Lean checker service | CL-02 | todo |
 | YOU-03 | 1 | human | Three hand-written Lean proofs as fixtures | CX-02 | todo |
