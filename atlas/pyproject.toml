@@ -17,7 +17,7 @@ dependencies = []
 
 [tool.hatch.build]
 include = ["**/*.py"]
-exclude = ["/tests", "/build", "/.venv", "/web", "/lean_project"]
+exclude = ["**/tests", "/build", "/.venv", "/web", "/lean_project"]
 dev-mode-dirs = [".."]
 
 [tool.hatch.build.targets.wheel]
