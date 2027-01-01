@@ -20,5 +20,8 @@ Keep this socket private. The text checks are not a sandbox for hostile code.
 
 Wait for `GET /health` before submitting work. Retry HTTP 503 (warming up or
 three checks active) and 500 (checker failure). Only HTTP 200 carries a verdict.
+The 6 GiB memory limit includes Mathlib's file cache. A cold import can take
+several minutes. Each attempt has a five-minute limit and failures retry
+after five seconds. Compose allows two attempts before counting failed probes.
 See the [contract](../../contracts/lean_check.md) for the message coordinates
 and the version fields to include in cache keys.

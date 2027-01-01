@@ -25,14 +25,16 @@ services:
       additional_contexts:
         project: ..
     network_mode: none
-    mem_limit: 4g
+    # Mathlib's mapped files also count toward the container memory limit.
+    mem_limit: 6g
     init: true
     volumes:
       - lean-run:/home/lean/run
     healthcheck:
       test: ["CMD", "curl", "-fsS", "--unix-socket", "/home/lean/run/checker.sock", "http://localhost/health"]
       interval: 5s
-      start_period: 180s
+      # Allow two five-minute imports, the retry delay and probe scheduling.
+      start_period: 620s
 
 volumes:
   andy-home:

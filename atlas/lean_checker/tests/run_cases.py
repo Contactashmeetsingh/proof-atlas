@@ -90,7 +90,7 @@ with subprocess.Popen(command) as server:
         call("health", expected=503)
         call("check", PROOF, 503)
         print("pre-warm health and check: 503")
-        retry = ["-f", "--retry", "100", "--retry-delay", "2", "-o", "/dev/null"]
+        retry = ["-f", "--retry", "310", "--retry-delay", "2", "-o", "/dev/null"]
         subprocess.run(CURL + retry + ["http://localhost/health"], check=True)
         call("check", dict(PROOF, timeout_s=0), 422)
         duplicate = dict(name="demo", statement="True", proof_body="trivial")
