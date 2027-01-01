@@ -130,11 +130,11 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 - **Notes:** the human is on a Mac, so check that it works on Apple Silicon (arm64) and say in the PR if any image is amd64-only. Report the image sizes. Don't commit `.lake/`.
 
 ### CX-02: Lean checker service (Phase 1)
-- **Needs:** `contracts/lean_check.md`, `contracts/lean_check.schema.json`.
+- **Needs:** `contracts/lean_check.md`, `contracts/lean_check.schema.json`, `contracts/lean_check.cases.json`.
 - **Paths:** `atlas/lean_checker/`, `deploy/`, `Dockerfile.lean`.
-- **Build:** a FastAPI service with `POST /check`, `GET /health` and `GET /version`. It assembles the Lean file exactly as the contract says (the checker writes the theorem line; the proof body is indented under it); runs `lake env lean` on a temp file with a timeout; parses messages into {severity, line, col, text}; runs `#print axioms` on the final theorem; and enforces the axiom whitelist, the banned-token list and the column-0/top-level-command rejection. The container has no network access at check time and a memory limit.
+- **Build:** a FastAPI service with `POST /check`, `GET /health` and `GET /version`, exactly as the contract says: the text check, the file layout with `atlas_guard`, the verdict order, the axiom report read by position, and message positions mapped back to the caller's text. A checker failure is a 500 or 503, never a verdict. Replace the one-shot `lean` service in Compose, with no network access for the checker and a memory limit. A port published on `127.0.0.1` needs a network, so explain in the PR how callers reach it.
 - **Packaging, first commit:** `atlas/pyproject.toml` leaves out only the top-level `tests/`, so tests inside a service would ship in its image. Exclude `tests` at any depth and extend `test_wheel_includes_service_packages` to cover it. Install Atlas in the image with `uv sync --locked --no-editable`; an editable install works only from a folder named `atlas`.
-- **Tests (`make test-lean`):** good proof → `proved`; wrong proof → `error`; `sorry` → `rejected`; `admit` → `rejected`; extra `axiom` → `rejected`; `native_decide` → `rejected`; infinite loop → `timeout`; column-0 injection of a second theorem → `rejected`; `set_option debug.skipKernelTC` → `rejected`; lemma B using a proved dependency A → `proved`; statement mode with `sorry` → `statement_ok`; a statement that doesn't elaborate → `error`.
+- **Tests (`make test-lean`):** every case in `contracts/lean_check.cases.json`, loaded from that file, through the running service. Also cover message positions in all four parts, a Lean crash giving 500, and a request before warm-up giving 503. The text check, file assembly and report parsing get unit tests without Lean in `make test`.
 - **Done when:** all of the above pass, and p50 check latency is reported in the PR.
 
 ### CX-03: formalize → check → repair library, plus the LLM provider layer (Phase 2)
