@@ -3,13 +3,13 @@
 import re
 
 BANNED = re.compile(
-    r"sorry|admit|native_decide|skipKernelTC|implemented_by|#|@\[|"
-    r"(?<!\.)\b(?:axiom|unsafe|extern|opaque|theorem|lemma|def|abbrev|example|"
+    r"sorry|admit|native_decide|skipKernelTC|implemented_by|atlas_|#|@\[|0x|0X|"
+    r"(?<![A-Za-z_])(?:axiom|unsafe|extern|opaque|theorem|lemma|def|abbrev|example|"
     r"instance|structure|class|inductive|coinductive|mutual|notation3?|infix[lr]?|"
     r"prefix|postfix|syntax|macro|macro_rules|elab|elab_rules|simproc|declare_syntax_cat|"
     r"namespace|section|end|open|export|universe|variable|include|omit|attribute|"
     r"set_option|local|scoped|private|protected|noncomputable|partial|initialize|"
-    r"import|deriving|run_tac|run_cmd|run_elab|run_meta|by_elab)\b"
+    r"import|deriving|run_tac|run_cmd|run_elab|run_meta|by_elab)(?![A-Za-z0-9_])"
 )
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 

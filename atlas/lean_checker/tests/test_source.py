@@ -46,9 +46,26 @@ def test_policy(token: str) -> None:
     assert banned_text(dict(PROOF, dependencies=[dep])) == token
 
 
+@pytest.mark.parametrize(
+    ("body", "token"),
+    [
+        ("1notation", "notation"),
+        ("1⁻¹macro_rules", "macro_rules"),
+        ("0xfnotation", "0x"),
+        ("0XFnotation", "0X"),
+        ("h.prefix", "prefix"),
+        ("my_atlas_guard", "atlas_"),
+    ],
+)
+def test_hidden_commands(body: str, token: str) -> None:
+    """Lean can start a command where a regex word boundary would miss it."""
+    dep = dict(DEP, proof_body=body)
+    assert banned_text(dict(PROOF, dependencies=[dep])) == token
+
+
 def test_context() -> None:
-    """Field projections are not commands and tactic assignments are allowed."""
-    assert banned_text(dict(PROOF, proof_body="have mydef := h.prefix")) is None
+    """ASCII identifiers and tactic assignments are allowed."""
+    assert banned_text(dict(PROOF, proof_body="have mydef := lemma2")) is None
     assert banned_text(dict(PROOF, statement="True /-")) == "/-"
     assert banned_text(dict(PROOF, name="sorry_suffix")) == "sorry"
 
