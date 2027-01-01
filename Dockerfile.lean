@@ -34,4 +34,13 @@ RUN --mount=type=cache,target=/home/lean/.cache/mathlib,uid=1000,gid=1000 \
 # The downloader can succeed with missing archives. Check every import offline.
 RUN --network=none echo 'import Mathlib' | lake env lean --stdin
 COPY Hello.lean ./
-CMD ["lake", "env", "lean", "Hello.lean"]
+COPY --from=ghcr.io/astral-sh/uv:0.11.7@sha256:240fb85ab0f263ef12f492d8476aa3a2e4e1e333f7d67fbdd923d00a506a516a /uv /usr/local/bin/
+# Keep the source directory off Uvicorn's import path.
+RUN uv python install 3.11.15 && mkdir build run
+COPY --from=project atlas/pyproject.toml atlas/uv.lock atlas/__init__.py build/
+COPY --from=project atlas/lean_checker/*.py build/lean_checker/
+RUN cd build && uv sync --locked --no-editable --no-dev --extra lean-checker
+ENV PATH="/home/lean/build/.venv/bin:${PATH}"
+RUN python -c 'import atlas.lean_checker as checker; assert "site-packages" in checker.__file__'
+COPY --from=project contracts/lean_check.schema.json ./
+CMD ["uvicorn", "atlas.lean_checker.app:app", "--uds", "/home/lean/run/checker.sock"]

@@ -22,7 +22,18 @@ services:
     build:
       context: ../atlas/lean_project
       dockerfile: ../../Dockerfile.lean
+      additional_contexts:
+        project: ..
     network_mode: none
+    mem_limit: 4g
+    init: true
+    volumes:
+      - lean-run:/home/lean/run
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--unix-socket", "/home/lean/run/checker.sock", "http://localhost/health"]
+      interval: 5s
+      start_period: 180s
 
 volumes:
   andy-home:
+  lean-run:
