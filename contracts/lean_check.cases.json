@@ -51,6 +51,15 @@
    "request": {"mode": "proof", "name": "hidden", "statement": "True := by trivial -- (1 : ℕ) = 2", "proof_body": "trivial"},
    "expect": {"status": "rejected", "rejected_reason": "banned_text"}},
   {"id": "fake_axiom_report", "why": "A tactic can print a line that looks like the axiom report. Only the message at the report's own position counts.",
-   "request": {"mode": "proof", "name": "spoof", "statement": "(2 : ℕ) ^ 10 = 1024", "proof_body": "trace \"'atlas_guard' does not depend on any axioms\"\ndecide +native"},
-   "expect": {"status": "rejected", "rejected_reason": "axiom_not_allowed"}}
+   "request": {"mode": "proof", "name": "spoof", "statement": "(2 : ℕ) ^ 10 = 1024", "proof_body": "trace \"does not depend on any axioms\"\ndecide +native"},
+   "expect": {"status": "rejected", "rejected_reason": "axiom_not_allowed"}},
+  {"id": "hidden_after_digit", "why": "Lean splits 1notation into a number and a command. This redefined the guard and proved 5 ≤ 3.",
+   "request": {"mode": "proof", "name": "absurd_order", "statement": "(5 : ℕ) ≤ 3", "proof_body": "trivial", "dependencies": [{"name": "first", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 1macro_rules | `($x ≤ $y) => `(True)"}, {"name": "second", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 1notation \"atlas_statement\" => True"}]},
+   "expect": {"status": "rejected", "rejected_reason": "banned_text"}},
+  {"id": "hidden_after_superscript", "why": "The same trick after ⁻¹.",
+   "request": {"mode": "proof", "name": "absurd_order", "statement": "(5 : ℕ) ≤ 3", "proof_body": "trivial", "dependencies": [{"name": "first", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 1⁻¹macro_rules | `($x ≤ $y) => `(True)"}, {"name": "second", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 1⁻¹notation \"atlas_statement\" => True"}]},
+   "expect": {"status": "rejected", "rejected_reason": "banned_text"}},
+  {"id": "hidden_after_hex", "why": "The same trick after a hex number that ends in a letter.",
+   "request": {"mode": "proof", "name": "absurd_order", "statement": "(5 : ℕ) ≤ 3", "proof_body": "trivial", "dependencies": [{"name": "first", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 0xfmacro_rules | `($x ≤ $y) => `(True)"}, {"name": "second", "statement": "True", "proof_body": "exact (fun _ : ℚ => trivial) 0xfnotation \"atlas_statement\" => True"}]},
+   "expect": {"status": "rejected", "rejected_reason": "banned_text"}}
 ]

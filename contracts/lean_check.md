@@ -4,8 +4,8 @@ The checker answers one question: does Lean accept this proof of this exact
 statement? It calls no language model. CX-02 builds it, CL-03 and CX-03 use it.
 
 - `lean_check.schema.json` is the exact shape of requests and responses.
-- `lean_check.cases.json` is the test suite: 18 requests with the answer each
-  must get. All 18 were run on Lean 4.37.1 through a throwaway prototype.
+- `lean_check.cases.json` is the test suite: 21 requests with the answer each
+  must get. All of them were run on Lean 4.37.1.
 
 ## Endpoints
 
@@ -80,17 +80,23 @@ Applied to every name, statement and proof body, dependencies included. Comments
 are not exempt, because stripping them correctly is its own source of bugs.
 
 - **Anywhere in the text:** `sorry`, `admit`, `native_decide`, `skipKernelTC`,
-  `implemented_by`, `#`, `@[`.
-- **As a whole word:** `axiom unsafe extern opaque theorem lemma def abbrev
+  `implemented_by`, `atlas_`, `#`, `@[`, `0x`, `0X`.
+- **As a word, by the rule below:** `axiom unsafe extern opaque theorem lemma def abbrev
   example instance structure class inductive coinductive mutual notation notation3
   infix infixl infixr prefix postfix syntax macro macro_rules elab elab_rules
   simproc declare_syntax_cat namespace section end open export universe variable
   include omit attribute set_option local scoped private protected noncomputable
   partial initialize import deriving run_tac run_cmd run_elab run_meta by_elab`.
-  A word after a dot, as in `h.prefix`, does not count.
 - **In names and statements only:** `:=`, `--`, `/-`, `-/`.
 
-This bans some honest proofs, such as ones using `open Real in` or
+A word counts unless an ASCII letter or `_` comes right before it, or an ASCII
+letter, digit or `_` right after it:
+`(?<![A-Za-z_])(?:axiom|unsafe|...)(?![A-Za-z0-9_])`. Don't use `\b`. Lean reads
+`1notation` as the number 1 and then the command `notation`, and does the same
+after `⁻¹`, but `\b` sees one word. That gap got `5 ≤ 3` marked `proved`. Hex
+numbers are banned because they can end in a letter.
+
+This bans some honest proofs, such as ones using `open Real in`, `h.prefix` or
 `set_option maxHeartbeats`. The detail names the banned text, so the prover can
 try again without it.
 
@@ -105,8 +111,10 @@ messages, errors first, each cut to 4,000 characters.
 ## Running it
 
 Loading Mathlib takes about 5 to 10 seconds once it is in memory, and took over
-45 seconds on a cold start. Load it once before reporting healthy. Three checks
-at a time peaked at 2.5 GB. The container has no network, runs as a non-root user
+45 seconds on a cold start. Right after an image build it has taken more than 180.
+Load it once before reporting healthy. If that load fails or runs out of time, try
+again or exit so the container restarts; never stay up and not ready for good.
+Three checks at a time peaked at 2.5 GB. The container has no network, runs as a non-root user
 and has a memory limit.
 
 Cache keys must include `contract_version`, `lean_version` and `mathlib_rev`.
@@ -115,6 +123,7 @@ Cache keys must include `contract_version`, `lean_version` and `mathlib_rev`.
 
 - `proved` means the Lean statement is true. Whether it says the same as the
   English lemma is the statement check's job (CL-04).
-- The word list cannot cover every command that Mathlib may add. The guard and
-  the axiom report are the second layer. Neither is a sandbox against someone
-  attacking Lean itself, so the container limits still matter.
+- The guard and the axiom report are a second layer, not a full one. They stop a
+  proof that changes the statement or adds an axiom. A command that gets past the
+  text check can also redefine the guard. Proofs here come from our own prover. To
+  accept them from strangers, compare the compiled theorem outside the file.
