@@ -70,11 +70,13 @@ One short lesson per merged task.
 - **Built:** the contract for the Lean checker: what goes in, what comes out, and
   22 test cases with the answer each one must get.
 - **Key idea:** "Lean accepts it" is not enough. The person or model writing the
-  proof can also try to change the question, so our code writes the statement
-  and the proof only fills in the part after `by`.
+  proof can also try to change the question. So the checker writes the requested
+  statement down first, lets the proof fill in only the part after `by`, and then
+  makes Lean confirm that the two still match.
 - **Gotcha:** my banned list was wrong twice. First `1notation` hid a command
   behind a number, then `dsimproc` was missing from the list. Each time, `5 ≤ 3`
-  came back as `proved`. The list now comes from asking Lean for every command.
+  came back as `proved`. Now a test asks Lean for every command and fails if the
+  list misses one that could define something.
 - **Look at:** `contracts/lean_check.md:84` (the text check and the kernel
   recheck, about 45 lines)
 - **Check yourself:** a proof passes the recheck. Name one thing that could still
@@ -89,15 +91,16 @@ One short lesson per merged task.
 ## CX-02: the Lean checker service (merged 2027-01-01)
 
 - **Built:** a service with no network access that takes a statement and a proof,
-  runs Lean, checks the result a second time, and answers with a verdict.
+  runs Lean, and answers with a verdict. It checks a proof a second time before
+  calling it `proved`.
 - **Key idea:** "the proof is wrong" and "the checker broke" are different
   answers. A wrong proof gets a verdict. A crash gets an HTTP error, so nobody
   records a good proof as failed because a machine ran out of memory.
 - **Gotcha:** loading Mathlib once took longer than the three-minute limit. The
   loading thread died, and the service stayed up but never became ready. It now
   tries again.
-- **Look at:** `atlas/lean_checker/runner.py:55` (compile, judge, then recheck,
-  all within one time limit)
+- **Look at:** `atlas/lean_checker/runner.py:55` (compile, judge, then recheck
+  a proof that looks good, all within one time limit)
 - **Check yourself:** the service answers 503. Should Andy mark the lemma as
   failed?
 
