@@ -27,6 +27,7 @@ class LLM(Protocol):
 ```
 
 An empty `text` is a normal result, for example when reasoning used up the limit.
+A `null` answer counts as empty.
 
 ## Implementations
 
@@ -55,8 +56,10 @@ For each role, such as `FORMALIZER`:
 | `ATLAS_FORMALIZER_OPTIONS` | `{"reasoning_effort": "high"}`, optional JSON added to the request body |
 
 A missing value is an error that names the variable. There is no fallback to
-another model. `OPTIONS` may not set `model`, `messages`, `max_tokens` or
-`stream`.
+another model. `OPTIONS` may not set `model`, `messages`, `max_tokens`,
+`max_completion_tokens`, `n` or `stream`, because some of them could get around
+the budget. The base URL must use `https`, except for `localhost` and `127.0.0.1`,
+so that the key is never sent in the clear.
 
 ## Errors
 
@@ -65,7 +68,7 @@ All are subclasses of `LLMError`. None may contain the key.
 | Error | When | Retried first? |
 |---|---|---|
 | `LLMUnavailable` | could not connect, 429 or 5xx | yes, twice, after 2 and 8 seconds |
-| `LLMUnavailable` | no answer within the read timeout (600 s), an answer that can't be parsed or has no token counts, or a finish reason that means the service stopped early, such as DeepSeek's `insufficient_system_resource` or `aborted` | no, because the call may already have been charged |
+| `LLMUnavailable` | no complete answer within 600 s of sending the request, even if the service keeps sending blank lines to hold the connection open, an answer that can't be parsed or has no token counts, or a finish reason that means the service stopped early, such as DeepSeek's `insufficient_system_resource` or `aborted` | no, because the call may already have been charged |
 | `LLMRefused` | any other 4xx, such as a bad key or no credit left | no |
 | `BudgetExceeded` | see below | no |
 | `CassetteMiss` | no recorded call matches | no |
@@ -83,7 +86,8 @@ nothing if `max_output_tokens` is more than what is left. Afterwards subtract:
 A JSON file with a list of `{"request": ..., "response": ...}`. The request holds
 the configured `model`, the messages and `max_output_tokens`. The response holds
 the `Completion` fields. Recording fails if the key's value appears anywhere in
-the text to be written.
+the text to be written. It also refuses a file that already exists, because a
+recording costs money to make again.
 
 Replay matches the whole request. Equal requests are answered in the order they
 were recorded, each once.
