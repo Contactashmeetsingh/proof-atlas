@@ -7,7 +7,8 @@ behaviour.
 
 from __future__ import annotations
 
-from typing import Dict
+import os
+from typing import Dict, Optional
 
 from andy.research.memory import StructuredResearchMemory
 from andy.research.pipeline import AndyResearchPipeline
@@ -49,6 +50,39 @@ def research_runtime_context(app) -> Dict[str, object]:
     }
 
 
+# The formalizer sets aside this many output tokens for every call.
+MIN_LEAN_BUDGET = 32_000
+
+
+def lean_token_budget() -> Optional[int]:
+    """Return the output token limit for Lean mode, or None in ``llm`` mode.
+
+    Raises ``ValueError`` for an unknown verifier or a missing budget.
+    """
+    verifier = os.environ.get("ANDY_VERIFIER", "llm")
+    if verifier == "llm":
+        return None
+    if verifier != "lean":
+        raise ValueError("ANDY_VERIFIER must be llm or lean, not %r" % verifier)
+    budget = os.environ.get("ANDY_LEAN_TOKEN_BUDGET", "")
+    if not budget.isdecimal() or int(budget) < MIN_LEAN_BUDGET:
+        raise ValueError(
+            "ANDY_VERIFIER=lean needs ANDY_LEAN_TOKEN_BUDGET, a whole number of at"
+            " least %d, which is what one model call sets aside" % MIN_LEAN_BUDGET
+        )
+    return int(budget)
+
+
+def _build_node_verifier():
+    budget = lean_token_budget()
+    if budget is None:
+        return None
+    # Imported here because the module needs Atlas, which llm mode must not.
+    from andy.research.lean_verifier import open_lean_verifier
+
+    return open_lean_verifier(budget)
+
+
 def build_research_pipeline(app) -> AndyResearchPipeline:
     """Create the same fully connected research Agent for Web and CLI."""
     return AndyResearchPipeline(
@@ -62,6 +96,7 @@ def build_research_pipeline(app) -> AndyResearchPipeline:
             app.provider,
         ),
         retriever=build_optional_retriever(app),
+        node_verifier=_build_node_verifier(),
         memory=StructuredResearchMemory(
             app.paths,
             memory_manager=app.memory,
@@ -75,4 +110,8 @@ def build_research_pipeline(app) -> AndyResearchPipeline:
     )
 
 
-__all__ = ["build_research_pipeline", "research_runtime_context"]
+__all__ = [
+    "build_research_pipeline",
+    "lean_token_budget",
+    "research_runtime_context",
+]

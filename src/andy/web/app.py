@@ -42,7 +42,7 @@ from andy.research.documents import (
     extract_document_text,
     safe_upload_filename,
 )
-from andy.research.factory import build_research_pipeline
+from andy.research.factory import build_research_pipeline, lean_token_budget
 from andy.research.models import (
     ReferenceDocumentInput,
     ResearchInput,
@@ -236,6 +236,9 @@ def create_app(
     default_project = slugify(default_project) or "general"
 
     if pipeline_factory is None:
+        # Runs build their pipeline later. A wrong setting must stop the server now.
+        lean_token_budget()
+
         def pipeline_factory():
             return build_research_pipeline(andy_app)
 

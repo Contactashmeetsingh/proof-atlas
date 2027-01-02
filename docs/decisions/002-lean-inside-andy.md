@@ -40,7 +40,7 @@ until CL-03 is done.
 |---|---|
 | `proved` | `completed`, `passed: true`, all three dimensions true |
 | `failed` | `completed`, `passed: false`, logic false, and the `reason` in the top-level `repair_targets` |
-| `unformalized`, `blocked` | no verdict, so the LLM grades it |
+| `unformalized`, `blocked` | no verdict, so the LLM grades it. `unformalized` is kept as long as a statement would be, because asking again sends the same request. |
 | none, because `FormalizerStopped` was raised | `status: error`. Andy stops and keeps the written proof. In `lean` mode the run is saved as `failed`, not `completed` (`P:8576`), so the web app's Retry can continue it. |
 
 `blocked` here means that Lean did not check the lemma. Andy may still continue
@@ -75,7 +75,8 @@ only the lemmas a run reaches would leave old LLM passes marked as verified.
   each lemma, which was not.
 
 **7. Spending.** `lean` mode needs `ANDY_LEAN_TOKEN_BUDGET`, an output token limit
-for the whole run, and stops at startup without it. `andy solve` has no `--live`
+for the whole run, and stops at startup without it or if it is too small for one
+call (32,000). `andy solve` has no `--live`
 flag and always calls paid models, so choosing `lean` and setting a budget is the
 owner's permission. `contracts/llm.md` names this one exception.
 
