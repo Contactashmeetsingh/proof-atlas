@@ -9,6 +9,9 @@ from pathlib import Path
 from socket import AF_UNIX, socket
 from typing import Protocol
 
+Wait = Callable[[float], None]
+Clock = Callable[[], float]
+
 
 class CheckerError(Exception):
     """One unsuccessful request, or no HTTP response when status is None."""
@@ -59,17 +62,24 @@ class SocketChecker:
             raise CheckerError(None) from error
 
 
-def retry(call: Callable[[], dict], sleep: Callable[[int], None] = time.sleep) -> dict:
-    """Give each request its own wait budget and at most one crash retry."""
-    waited, crashed = 0, False
+def retry(
+    call: Callable[[], dict], sleep: Wait = time.sleep, clock: Clock = time.monotonic
+) -> dict:
+    """Start retries only within ten minutes of the first try, calls included."""
+    deadline = clock() + 600
+    crashed = False
     while True:
         try:
             return call()
         except CheckerError as error:
             if error.status == 500 and not crashed:
                 crashed = True
-            elif error.status in (503, None) and waited < 600:
-                sleep(5)
-                waited += 5
+            elif error.status in (503, None):
+                remaining = deadline - clock()
+                if remaining <= 0:
+                    raise
+                sleep(min(5, remaining))
             else:
+                raise
+            if clock() >= deadline:
                 raise

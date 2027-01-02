@@ -45,3 +45,23 @@ def test_transient_failures() -> None:
     )
     assert retry(call, waits.append) == {"status": "proved"}
     assert waits == [5]
+
+
+@pytest.mark.parametrize(
+    "duration, starts, waits",
+    [(330, [0, 335], [5]), (599, [0], [1]), (600, [0], [])],
+)
+def test_retry_counts_call_time(duration: int, starts: list, waits: list) -> None:
+    calls, delays = [], []
+
+    def clock() -> int:
+        return duration * len(calls) + sum(delays)
+
+    def silent() -> dict:
+        calls.append(clock())
+        raise CheckerError(None)
+
+    with pytest.raises(CheckerError):
+        retry(silent, delays.append, clock=clock)
+    assert calls == starts
+    assert delays == waits

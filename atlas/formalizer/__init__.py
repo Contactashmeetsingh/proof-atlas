@@ -2,7 +2,7 @@
 
 import re
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from functools import partial
 from pathlib import Path
@@ -13,13 +13,12 @@ from jsonschema import ValidationError
 from atlas.common.llm import LLM, Message
 
 from .attempt import REQUEST, RESPONSE, Attempt
-from .checker import Checker, CheckerError, retry
+from .checker import Checker, CheckerError, Clock, Wait, retry
 from .checker import SocketChecker as SocketChecker
 
 STATEMENT_PROMPT_VERSION = "formalizer/v1-statement"
 PROOF_PROMPT_VERSION = "formalizer/v1-proof"
 _ROOT = Path(__file__).parent
-Wait = Callable[[int], None]
 
 
 @dataclass(frozen=True)
@@ -139,7 +138,13 @@ class _Goal:
 
 
 def _run(
-    goal: _Goal, llm: LLM, checker: Checker, limit: int, tokens: int, sleep: Wait
+    goal: _Goal,
+    llm: LLM,
+    checker: Checker,
+    limit: int,
+    tokens: int,
+    sleep: Wait,
+    clock: Clock,
 ) -> tuple[list[Attempt], dict]:
     if limit < 1:
         raise ValueError("Expected at least one attempt")
@@ -150,9 +155,11 @@ def _run(
     attempts: list[Attempt] = []
     try:
         versions = dict(
-            retry(checker.version, sleep), model=llm.model, prompt_version=goal.version
+            retry(checker.version, sleep, clock),
+            model=llm.model,
+            prompt_version=goal.version,
         )
-        preflight = retry(partial(checker.check, base), sleep)
+        preflight = retry(partial(checker.check, base), sleep, clock)
         RESPONSE.validate(preflight)
         if preflight["status"] != "statement_ok":
             raise RuntimeError(f"Statement preflight failed: {preflight}")
@@ -173,7 +180,7 @@ def _run(
             if attempt.lean is None:
                 continue
             check = partial(checker.check, request | {key: attempt.lean})
-            attempt.judge(retry(check, sleep), success, goal.timeout_s)
+            attempt.judge(retry(check, sleep, clock), success, goal.timeout_s)
             if attempt.outcome == success:
                 break
     except Exception as error:
@@ -190,11 +197,12 @@ def formalize_statement(
     max_output_tokens: int = 32000,
     timeout_s: int = 60,
     sleep: Wait = time.sleep,
+    clock: Clock = time.monotonic,
 ) -> StatementResult:
     """Translate the claim and check that Lean accepts it as a proposition."""
     goal = _Goal(lemma, timeout_s)
     attempts, versions = _run(
-        goal, llm, checker, max_attempts, max_output_tokens, sleep
+        goal, llm, checker, max_attempts, max_output_tokens, sleep, clock
     )
     last = attempts[-1]
     if last.outcome == "statement_ok":
@@ -214,13 +222,14 @@ def prove(
     max_output_tokens: int = 32000,
     timeout_s: int = 60,
     sleep: Wait = time.sleep,
+    clock: Clock = time.monotonic,
 ) -> ProofResult:
     """Repair only the tactics, keeping the caller's statement fixed."""
     goal = _Goal(
         lemma, timeout_s, PROOF_PROMPT_VERSION, statement, dependencies, informal_proof
     )
     attempts, versions = _run(
-        goal, llm, checker, max_attempts, max_output_tokens, sleep
+        goal, llm, checker, max_attempts, max_output_tokens, sleep, clock
     )
     last = attempts[-1]
     if last.outcome == "proved" and last.check:

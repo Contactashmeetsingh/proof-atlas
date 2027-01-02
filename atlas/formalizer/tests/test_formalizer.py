@@ -102,7 +102,7 @@ def test_exhaustion() -> None:
 
 @pytest.mark.parametrize(
     "status,count",
-    [(503, 121), (None, 121), (500, 2), (422, 1), ("dependency", 1), ("budget", 0)],
+    [(503, 120), (None, 120), (500, 2), (422, 1), ("dependency", 1), ("budget", 0)],
 )
 def test_stopped(status: int | str | None, count: int) -> None:
     failure = (
@@ -118,14 +118,28 @@ def test_stopped(status: int | str | None, count: int) -> None:
         llm.complete = Mock(side_effect=[reply(BLOCK), BudgetExceeded()])
     waits = []
     with pytest.raises(FormalizerStopped) as stop:
-        prove(LEMMA, "True", **PROOF, llm=llm, checker=client, sleep=waits.append)
+        prove(
+            LEMMA,
+            "True",
+            **PROOF,
+            llm=llm,
+            checker=client,
+            sleep=waits.append,
+            clock=lambda: sum(waits),
+        )
     first, last = stop.value.attempts
     assert first.completion == reply(BLOCK) and first.outcome == "error"
     assert last.outcome is None
     assert last.completion == (None if status == "budget" else reply(BLOCK))
-    assert stop.value.__cause__ is not None
+    if failure:
+        assert stop.value.__cause__ is failure
+    elif status == "budget":
+        assert isinstance(stop.value.__cause__, BudgetExceeded)
+    else:
+        assert isinstance(stop.value.__cause__, RuntimeError)
+        assert last.check == dependency
     assert client.check.call_count == 2 + count
-    assert waits == [5] * (120 if count == 121 else 0)
+    assert waits == [5] * (120 if status in (503, None) else 0)
 
 
 def test_preflight() -> None:
