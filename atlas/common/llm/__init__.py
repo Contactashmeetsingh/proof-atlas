@@ -1,8 +1,15 @@
 import json
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
+from contextlib import closing
 from dataclasses import asdict, dataclass
+from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
+from threading import Lock
 from typing import Literal, Protocol
+from urllib.parse import urlsplit
+
+from ..config import llm_settings
 
 
 @dataclass(frozen=True)
@@ -45,10 +52,10 @@ class FakeLLM:
     def complete(self, messages: Messages, *, max_output_tokens: int) -> Completion:
         """Keep a snapshot of the prompt and consume one scripted reply."""
         self.calls.append(list(messages))
-        try:
-            return next(self._replies)
-        except StopIteration:
-            raise LLMError("No scripted replies left") from None
+        reply = next(self._replies, None)
+        if reply is None:
+            raise LLMError("No scripted replies left")
+        return reply
 
 
 class CassetteMiss(LLMError):
@@ -92,3 +99,124 @@ class RecordingLLM:
         self._path.write_text(text, encoding="utf-8")
         self._calls = calls
         return reply
+
+
+class LLMUnavailable(LLMError):
+    """The provider could not return a usable answer."""
+
+
+class LLMRefused(LLMError):
+    """The provider rejected the request."""
+
+
+class BudgetExceeded(LLMError):
+    """The request could spend more tokens than remain."""
+
+
+_BAD_RESPONSE = (ValueError, LookupError, TypeError, AttributeError, RecursionError)
+
+
+def _valid_count(value: object) -> bool:
+    return type(value) is int and value >= 0
+
+
+def _parse(data: bytes) -> Completion:
+    result = json.loads(data)
+    choice, usage = result["choices"][0], result["usage"]
+    reason = choice["finish_reason"]
+    if reason in ("aborted", "insufficient_system_resource"):
+        raise LLMUnavailable("Provider stopped early")
+    text, model = choice["message"]["content"], result["model"]
+    if not all(isinstance(s, str) for s in (text, model, reason)):
+        raise LLMUnavailable("Invalid completion")
+    inputs, outputs = usage["prompt_tokens"], usage["completion_tokens"]
+    details = usage.get("prompt_tokens_details") or {}
+    cached = usage.get("prompt_cache_hit_tokens", details.get("cached_tokens", 0))
+    if not all(map(_valid_count, (inputs, outputs, cached))) or cached > inputs:
+        raise LLMUnavailable("Invalid token counts")
+    finish = reason if reason in ("stop", "length") else "other"
+    return Completion(text, finish, model, inputs, cached, outputs)
+
+
+class ChatCompletionsLLM:
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str,
+        output_token_budget: int,
+        *,
+        options: dict | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        read_timeout: float = 600,
+    ) -> None:
+        if not _valid_count(output_token_budget):
+            raise ValueError("Expected a nonnegative token budget")
+        url = urlsplit(base_url)
+        if url.scheme not in ("https", "http") or not url.hostname:
+            raise ValueError("Invalid base URL")
+        self.model = model
+        self._connection = HTTPSConnection if url.scheme == "https" else HTTPConnection
+        self._host = url.netloc
+        self._path = url.path.rstrip("/") + "/chat/completions"
+        self._headers = {"Authorization": f"Bearer {api_key}"}
+        self._headers["Content-Type"] = "application/json"
+        self._options = dict(options or {}, stream=False)
+        self._sleep, self._timeout = sleep, read_timeout
+        self._remaining = output_token_budget
+        self._lock = Lock()
+
+    def complete(self, messages: Messages, *, max_output_tokens: int) -> Completion:
+        """Retry only failures known to be free, checking the budget on every try."""
+        if not _valid_count(max_output_tokens):
+            raise ValueError("Expected a nonnegative token limit")
+        body = dict(self._options, model=self.model, max_tokens=max_output_tokens)
+        body["messages"] = [asdict(m) for m in messages]
+        data = json.dumps(body).encode()
+        for delay in (0, 2, 8):
+            if delay:
+                self._sleep(delay)
+            with self._lock:
+                if max_output_tokens > self._remaining:
+                    raise BudgetExceeded("Output token budget exceeded")
+                try:
+                    reply = self._post(data)
+                except LLMUnavailable:
+                    self._remaining -= max_output_tokens
+                    raise
+                if reply is not None:
+                    self._remaining -= reply.output_tokens
+                    return reply
+        raise LLMUnavailable("Provider unavailable after three attempts")
+
+    def _post(self, data: bytes) -> Completion | None:
+        # None means the call is safe to retry. Once connected, a dropped
+        # response may still have been billed, even if no headers arrived.
+        with closing(self._connection(self._host, timeout=self._timeout)) as conn:
+            try:
+                conn.connect()
+            except OSError:
+                return None
+            try:
+                conn.request("POST", self._path, data, self._headers)
+                with conn.getresponse() as response:
+                    status = response.status
+                    if status == 429 or 500 <= status < 600:
+                        return None
+                    if 400 <= status < 500:
+                        raise LLMRefused(f"Request refused (HTTP {status})")
+                    if not 200 <= status < 300:
+                        raise LLMUnavailable("Unexpected HTTP status")
+                    return _parse(response.read())
+            except (OSError, HTTPException, *_BAD_RESPONSE):
+                raise LLMUnavailable("Unreadable provider response") from None
+
+
+def open_llm(
+    role: str, *, live: bool = False, output_token_budget: int | None = None
+) -> ChatCompletionsLLM:
+    """Require explicit consent and a budget before reading any key."""
+    if live is not True or output_token_budget is None:
+        raise ValueError("Live access and an output token budget are required")
+    settings = llm_settings(role)
+    return ChatCompletionsLLM(**settings, output_token_budget=output_token_budget)

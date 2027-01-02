@@ -1,0 +1,149 @@
+import json
+import time
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+from unittest.mock import patch
+
+import pytest
+from atlas.common import llm
+
+KEY = "made-up-key"
+USAGE = {"prompt_tokens": 8, "completion_tokens": 3, "prompt_cache_hit_tokens": 2}
+
+
+def answer(reason: str = "stop", usage: dict = USAGE) -> bytes:
+    message = {"content": "", "reasoning_content": "private"}
+    choice = {"finish_reason": reason, "message": message}
+    return json.dumps({"model": "served", "choices": [choice], "usage": usage}).encode()
+
+
+@pytest.fixture
+def server() -> Iterator[tuple[str, list, list]]:
+    replies: list[tuple[int, bytes | None]] = []
+    calls: list[tuple] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            calls.append((self.path, self.headers["Authorization"], body))
+            status, data = replies.pop(0)
+            self.send_response(status)
+            self.end_headers()
+            if data is None:
+                time.sleep(0.2)
+                data = answer()
+            self.wfile.write(data)
+
+    with HTTPServer(("127.0.0.1", 0), Handler) as http:
+        thread = Thread(target=http.serve_forever, args=(0.01,))
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{http.server_port}/v1/", replies, calls
+        finally:
+            http.shutdown()
+            thread.join()
+
+
+@pytest.mark.parametrize(
+    "status, data, attempts",
+    [
+        (401, KEY.encode(), 1),
+        (429, KEY.encode(), 3),
+        (503, KEY.encode(), 3),
+        (200, None, 1),
+        (200, KEY.encode(), 1),
+        (200, answer(usage={}), 1),
+        (200, answer("aborted"), 1),
+        (200, answer("insufficient_system_resource"), 1),
+    ],
+)
+def test_errors(server: tuple, status: int, data: bytes | None, attempts: int) -> None:
+    url, replies, calls = server
+    replies.extend([(status, data)] * attempts)
+    waits: list[float] = []
+    client = llm.ChatCompletionsLLM(
+        url,
+        "test",
+        KEY,
+        5,
+        sleep=waits.append,
+        read_timeout=0.05 if data is None else 2,
+    )
+    expected = llm.LLMRefused if status == 401 else llm.LLMUnavailable
+    with pytest.raises(expected) as error:
+        client.complete([], max_output_tokens=5)
+    assert KEY not in str(error.value)
+    assert waits == ([2, 8] if attempts == 3 else [])
+    if status == 200:
+        with pytest.raises(llm.BudgetExceeded):
+            client.complete([], max_output_tokens=1)
+        assert len(calls) == attempts
+    else:
+        replies.append((200, answer("length")))
+        reply = client.complete([], max_output_tokens=5)
+        assert reply == llm.Completion("", "length", "served", 8, 2, 3)
+        assert len(calls) == attempts + 1
+
+
+def test_budget(server: tuple) -> None:
+    url, replies, calls = server
+    waits: list[float] = []
+    client = llm.ChatCompletionsLLM(url, "test", KEY, 5, sleep=waits.append)
+    with pytest.raises(ValueError):
+        client.complete([], max_output_tokens=-5)
+    with patch("socket.create_connection", side_effect=ConnectionRefusedError(KEY)):
+        with pytest.raises(llm.LLMUnavailable) as error:
+            client.complete([], max_output_tokens=5)
+    assert KEY not in str(error.value) and waits == [2, 8]
+    replies.append((200, answer()))
+    client.complete([], max_output_tokens=5)
+    with pytest.raises(llm.BudgetExceeded):
+        client.complete([], max_output_tokens=3)
+    usage = {"prompt_tokens": 1, "completion_tokens": 2}
+    replies.append((200, answer("tool_calls", usage)))
+    reply = client.complete([], max_output_tokens=2)
+    assert reply == llm.Completion("", "other", "served", 1, 0, 2)
+    assert len(calls) == 2
+
+
+def test_settings(server: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
+    url, replies, calls = server
+    monkeypatch.setenv("ATLAS_TEST_BASE_URL", url)
+    monkeypatch.setenv("ATLAS_TEST_MODEL", "test")
+    monkeypatch.setenv("ATLAS_TEST_API_KEY_ENV", "CX03_DUMMY_SECRET")
+    monkeypatch.delenv("CX03_DUMMY_SECRET", raising=False)
+    with pytest.raises(ValueError, match="CX03_DUMMY_SECRET"):
+        llm.open_llm("test", live=True, output_token_budget=5)
+    monkeypatch.setenv("CX03_DUMMY_SECRET", KEY)
+    with pytest.raises(ValueError):
+        llm.open_llm("test", output_token_budget=5)
+    with pytest.raises(ValueError):
+        llm.open_llm("test", live=True)
+    for field in ("model", "messages", "max_tokens", "stream"):
+        monkeypatch.setenv("ATLAS_TEST_OPTIONS", json.dumps({field: True}))
+        with pytest.raises(ValueError, match="ATLAS_TEST_OPTIONS"):
+            llm.open_llm("test", live=True, output_token_budget=5)
+    monkeypatch.setenv("ATLAS_TEST_OPTIONS", '{"reasoning_effort":"high"}')
+    replies.append((200, answer()))
+    client = llm.open_llm("test", live=True, output_token_budget=5)
+    client.complete([llm.Message("user", "hello")], max_output_tokens=5)
+    ((path, auth, body),) = calls
+    assert (path, auth) == ("/v1/chat/completions", f"Bearer {KEY}")
+    assert body.pop("messages") == [dict(role="user", content="hello")]
+    assert body == dict(
+        model="test", stream=False, reasoning_effort="high", max_tokens=5
+    )
+
+
+def test_budget_rechecked_after_wait(server: tuple) -> None:
+    url, replies, calls = server
+    replies.extend([(429, b""), (200, answer())])
+
+    def spend_during_wait(delay: float) -> None:
+        client.complete([], max_output_tokens=3)
+
+    client = llm.ChatCompletionsLLM(url, "test", KEY, 5, sleep=spend_during_wait)
+    with pytest.raises(llm.BudgetExceeded):
+        client.complete([], max_output_tokens=5)
+    assert len(calls) == 2
