@@ -163,7 +163,7 @@ If you need a change in an area someone else owns, write it in a review comment 
 
 ### LLM usage
 - Every prompt is a file under `atlas/prompts/<area>/vN.md`. Changing a prompt means a new version file, never an edit in place. Results record the prompt version.
-- Model IDs live in config, not code. Defaults: formalizer `claude-opus-5-5`; explanations and layout checker `claude-sonnet-5-5`; statement back-translation from a different family (DeepSeek, which Andy already uses). Check current model IDs before Phase 2.
+- Model IDs live in config, not code. Defaults: formalizer DeepSeek `deepseek-v4-pro` (the owner's choice, to keep costs low); explanations and layout checker `claude-sonnet-5-5`; statement back-translation from a different family than DeepSeek, chosen before CL-04.
 
 ## 8. What we know about Andy (from inspecting upstream, 2026-12-27)
 
@@ -194,7 +194,7 @@ Status key: `todo`, `ready`, `doing`, `review`, `done`. Only Claude edits this t
 | CL-02 | 1 | claude | Lean check contract | CL-01 | done |
 | CX-02 | 1 | codex | Lean checker service | CL-02 | done |
 | YOU-03 | 1 | human | Three hand-written Lean proofs as fixtures | CX-02 | done |
-| CL-03 | 2 | claude | Lean adapter inside Andy + formalizer contract + prompts | CX-02 | todo |
+| CL-03 | 2 | claude | Lean adapter inside Andy + formalizer contract + prompts | CX-02 | doing |
 | CX-03 | 2 | codex | Formalize-check-repair library + LLM provider/cassettes | contracts/formalizer.md | todo |
 | YOU-04 | 2 | human | Audit x³ − x Lean statements | CL-03 | todo |
 | CL-04 | 3 | claude | Statement check design, contract, prompts | CL-03 | todo |
