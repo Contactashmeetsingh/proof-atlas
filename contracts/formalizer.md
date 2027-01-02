@@ -157,9 +157,11 @@ It carries the `attempts` so far, including the unfinished one with `outcome`
   calls counts, so a checker that hangs can't hold a run for hours.
 - the checker answers 500 twice for the same request
 - the checker answers 422, which means a bug on our side
-- a 200 answer breaks the response schema in `lean_check.schema.json`. The raw
-  answer is kept in the attempt's `check`.
-- any other `Exception` after the first model call. Ctrl-C is not caught.
+- a 200 answer to `check` breaks the response schema in `lean_check.schema.json`.
+  The raw answer is kept in the attempt's `check`. Before the first attempt there
+  is nothing to keep, so `attempts` is empty.
+- any other `Exception` once the first model call has started. Every completion
+  that `llm.complete` returned is kept. Ctrl-C is not caught.
 - an error has `part` `dependency`, because the model can't fix an earlier lemma
 
 ## What this does not promise
