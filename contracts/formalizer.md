@@ -43,6 +43,8 @@ def prove(lemma: Lemma, statement: str, *, informal_proof: str,
 - `name` is unique in the proof and never taken from a model's text. A name like
   `admits_zero` contains a banned word, and `add_comm` already exists in Mathlib.
 - `dependencies` holds every ancestor, earliest first, as the checker needs them.
+  The caller passes only lemmas proved under the current contract, Lean and
+  Mathlib versions, because the model can't repair an older one.
 - `LLM` is defined in [llm.md](llm.md).
 - `Checker` has `check(request) -> dict` and `version() -> dict`. Each tries once
   and raises `CheckerError(status)`, where `status` is the HTTP code, or `None` if
@@ -150,10 +152,14 @@ It carries the `attempts` so far, including the unfinished one with `outcome`
 `None`, so that no paid reply is lost.
 
 - any `LLMError`, including a spent budget
-- the checker answers 503 or can't be reached, tried every 5 seconds until the
-  waiting for one request adds up to 10 minutes
+- the checker answers 503 or gives no answer, tried every 5 seconds until 10
+  minutes have passed since the first try of that request. Time spent inside the
+  calls counts, so a checker that hangs can't hold a run for hours.
 - the checker answers 500 twice for the same request
 - the checker answers 422, which means a bug on our side
+- a 200 answer breaks the response schema in `lean_check.schema.json`. The raw
+  answer is kept in the attempt's `check`.
+- any other `Exception` after the first model call. Ctrl-C is not caught.
 - an error has `part` `dependency`, because the model can't fix an earlier lemma
 
 ## What this does not promise

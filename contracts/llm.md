@@ -75,7 +75,8 @@ All are subclasses of `LLMError`. None may contain the key.
 
 **Budget.** `output_token_budget` limits one `LLM` object over its whole life.
 Before every HTTP request, retries included, raise `BudgetExceeded` and send
-nothing if `max_output_tokens` is more than what is left. Afterwards subtract:
+nothing if `max_output_tokens` is more than what is left.
+A limit below 1 raises `ValueError`. Afterwards subtract:
 
 - after an answer, the `output_tokens` it used;
 - after a failed connection or any 4xx or 5xx, nothing;
