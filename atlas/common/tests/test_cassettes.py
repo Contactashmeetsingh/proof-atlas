@@ -1,5 +1,6 @@
 import json
 import socket
+import traceback
 from dataclasses import replace
 from pathlib import Path
 
@@ -53,5 +54,5 @@ def test_key_never_written(tmp_path: Path, in_prompt: bool) -> None:
     recorder = llm.RecordingLLM(llm.FakeLLM([reply]), path, key)
     with pytest.raises(llm.LLMError) as error:
         recorder.complete(prompt, max_output_tokens=5)
-    assert key not in str(error.value)
+    assert key not in "".join(traceback.format_exception(error.value))
     assert not path.exists()

@@ -30,6 +30,8 @@ def server() -> Iterator[tuple[str, list, list]]:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             calls.append((self.path, self.headers["Authorization"], body))
             status, data = replies.pop(0)
+            if status == 0:
+                return  # Drop the connection before sending any headers.
             self.send_response(status)
             self.end_headers()
             if data is None:
@@ -58,8 +60,12 @@ def server() -> Iterator[tuple[str, list, list]]:
 @pytest.mark.parametrize(
     "status, data, attempts",
     [
+        (0, b"", 1),
+        (302, KEY.encode(), 1),
         (401, KEY.encode(), 1),
+        (402, KEY.encode(), 1),
         (429, KEY.encode(), 3),
+        (500, KEY.encode(), 3),
         (503, KEY.encode(), 3),
         (200, None, 1),
         (200, b"\n", 1),
@@ -81,15 +87,15 @@ def test_errors(server: tuple, status: int, data: bytes | None, attempts: int) -
         sleep=waits.append,
         read_timeout=0.1 if data in (None, b"\n") else 2,
     )
-    expected = llm.LLMRefused if status == 401 else llm.LLMUnavailable
+    expected = llm.LLMRefused if status in (401, 402) else llm.LLMUnavailable
     start = time.monotonic()
     with pytest.raises(expected) as error:
         client.complete([], max_output_tokens=5)
     if data == b"\n":
         assert time.monotonic() - start < 0.6
-    assert KEY not in str(error.value)
+    assert KEY not in "".join(traceback.format_exception(error.value))
     assert waits == ([2, 8] if attempts == 3 else [])
-    if status == 200:
+    if status < 400:
         with pytest.raises(llm.BudgetExceeded):
             client.complete([], max_output_tokens=1)
         assert len(calls) == attempts
@@ -112,7 +118,8 @@ def test_budget(server: tuple) -> None:
         with pytest.raises(llm.LLMUnavailable) as error:
             client.complete([], max_output_tokens=5)
     assert dial.call_args.args[1] == 10
-    assert KEY not in str(error.value) and waits == [2, 8]
+    assert KEY not in "".join(traceback.format_exception(error.value))
+    assert waits == [2, 8]
     replies.append((200, answer()))
     assert client.complete([], max_output_tokens=5).text == ""
     with pytest.raises(llm.BudgetExceeded):
