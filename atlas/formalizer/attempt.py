@@ -13,6 +13,7 @@ _SCHEMA = json.loads(
     (Path(__file__).parent / "contracts/lean_check.schema.json").read_text()
 )
 REQUEST = Draft202012Validator(_SCHEMA | {"$ref": "#/$defs/request"})
+RESPONSE = Draft202012Validator(_SCHEMA | {"$ref": "#/$defs/response"})
 _TEXT = Draft202012Validator(_SCHEMA | {"$ref": "#/$defs/text"})
 
 
@@ -60,8 +61,9 @@ class Attempt:
         self.outcome = "bad_reply"
 
     def judge(self, answer: dict, success: str, timeout: int) -> None:
-        """Leave the outcome unset if an earlier lemma broke the check."""
+        """Keep the raw reply even if it cannot supply a verdict."""
         self.check = answer
+        RESPONSE.validate(answer)
         status = answer["status"]
         if status in ("error", "timeout", "rejected"):
             self.feedback = _feedback(answer, timeout)

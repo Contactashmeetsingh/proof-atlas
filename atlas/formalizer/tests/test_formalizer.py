@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 from atlas.common.llm import BudgetExceeded, Completion, FakeLLM, Message
 from atlas.formalizer import (
+    Attempt,
     CheckerError,
     FormalizerStopped,
     Lemma,
@@ -12,17 +13,31 @@ from atlas.formalizer import (
     formalize_statement,
     prove,
 )
+from jsonschema import ValidationError
 
 LEMMA = Lemma("node_2", "{{feedback}}", ("A", "B"))
 DEP = ProvedLemma("node_1", "First\nclaim", "True", "trivial")
 PROOF = dict(informal_proof="", dependencies=[DEP])
-OK = {"status": "statement_ok"}
-ERROR = dict(
-    status="error",
-    messages=[
-        dict(severity="error", part="statement", line=2, col=0, text="unknown name")
-    ],
+VERSION = dict(contract_version=2, lean_version="4.29.0", mathlib_rev="a" * 40)
+OK = dict(
+    VERSION,
+    status="statement_ok",
+    messages=[],
+    axioms=None,
+    duration_ms=12,
+    rejected_reason=None,
+    rejected_detail=None,
 )
+PROVED = dict(OK, status="proved", axioms=["propext"])
+MESSAGE = dict(
+    severity="error",
+    part="statement",
+    line=2,
+    col=0,
+    dependency=None,
+    text="unknown name",
+)
+ERROR = dict(OK, status="error", messages=[MESSAGE])
 BLOCK = "```lean\n\n  exact node_1\n\n```"
 
 
@@ -30,20 +45,22 @@ def reply(text: str) -> Completion:
     return Completion(text, "stop", "served", 2, 0, 1)
 
 
-def checker(*answers: dict | Exception) -> Mock:
+def checker(*answers: dict | BaseException) -> Mock:
     client = Mock()
-    client.version.return_value = {"contract_version": 2}
+    client.version.return_value = VERSION
     client.check.side_effect = [OK, *answers]
     return client
 
 
 def test_repair() -> None:
-    client = checker(ERROR, dict(status="proved", axioms=[]))
+    client = checker(ERROR, PROVED)
     llm = FakeLLM([reply(BLOCK)] * 2)
     result = prove(LEMMA, " True ", **PROOF, checker=client, llm=llm)
-    assert result.status == "proved" and result.axioms == []
+    assert result.status == "proved" and result.axioms == ["propext"]
     assert result.proof_body == "  exact node_1"
-    assert result.versions["model"] == "fake"
+    assert result.versions == dict(
+        VERSION, model="fake", prompt_version="formalizer/v1-proof"
+    )
     assert json.loads(json.dumps(result.to_dict()))["attempts"][0]["check"] == ERROR
     assert llm.calls[1][:3] == [*llm.calls[0], Message("assistant", BLOCK)]
     assert "line 2, column 0: unknown name" in llm.calls[1][3].content
@@ -75,7 +92,7 @@ def test_exhaustion() -> None:
         "True",
         **PROOF,
         llm=FakeLLM([reply(""), reply(BLOCK)]),
-        checker=checker({"status": "timeout"}),
+        checker=checker(dict(OK, status="timeout")),
         max_attempts=2,
     )
     assert failed.status == "failed" and failed.proof_body is None
@@ -92,8 +109,8 @@ def test_stopped(status: int | str | None, count: int) -> None:
         CheckerError(status) if isinstance(status, int) or status is None else None
     )
     dependency = dict(
-        status="error",
-        messages=[dict(part="dependency", severity="error", text="oops")],
+        ERROR,
+        messages=[dict(MESSAGE, part="dependency", dependency=DEP.name)],
     )
     client = checker(ERROR, *([failure or dependency] * count))
     llm = FakeLLM([reply(BLOCK)] * 2)
@@ -154,3 +171,64 @@ def test_missing_retry_value(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     with pytest.raises(KeyError, match="missing"):
         formalize_statement(LEMMA, checker=checker(OK), llm=llm)
     assert not llm.calls
+
+
+def test_feedback_limits() -> None:
+    attempt = Attempt(1, [])
+    message = dict(MESSAGE, part="checker", text="x" * 2001)
+    attempt.judge(dict(ERROR, messages=[message] * 6), "proved", 60)
+    assert attempt.feedback == "\n".join(["x" * 2000] * 5)
+
+
+def test_invalid_preflight() -> None:
+    client = checker()
+    client.check.side_effect = [dict(OK, duration_ms=-1)]
+    llm = FakeLLM([reply(BLOCK)])
+    with pytest.raises(FormalizerStopped) as stop:
+        formalize_statement(LEMMA, llm=llm, checker=client)
+    assert isinstance(stop.value.__cause__, ValidationError)
+    assert not llm.calls and not stop.value.attempts
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        dict(PROVED, axioms="propext"),
+        dict(ERROR, messages=[dict(MESSAGE, line=0)]),
+        {"status": "timeout"},
+    ],
+)
+def test_invalid_verdict(raw: dict) -> None:
+    llm = FakeLLM([reply(BLOCK)])
+    with pytest.raises(FormalizerStopped) as stop:
+        prove(LEMMA, "True", **PROOF, llm=llm, checker=checker(raw))
+    assert isinstance(stop.value.__cause__, ValidationError)
+    (attempt,) = stop.value.attempts
+    assert attempt.check == raw and attempt.outcome is None
+    assert attempt.completion == reply(BLOCK)
+
+
+def test_unexpected_error_in_first_call() -> None:
+    failure = ValueError("malformed provider reply")
+    llm = FakeLLM([])
+    llm.complete = Mock(side_effect=failure)
+    with pytest.raises(FormalizerStopped) as stop:
+        formalize_statement(LEMMA, llm=llm, checker=checker())
+    assert stop.value.__cause__ is failure
+    (attempt,) = stop.value.attempts
+    assert attempt.completion is None and attempt.outcome is None
+
+
+def test_unexpected_error_after_reply() -> None:
+    failure = OSError("socket closed")
+    with pytest.raises(FormalizerStopped) as stop:
+        formalize_statement(
+            LEMMA, llm=FakeLLM([reply(BLOCK)]), checker=checker(failure)
+        )
+    assert stop.value.__cause__ is failure
+    (attempt,) = stop.value.attempts
+    assert attempt.completion == reply(BLOCK) and attempt.outcome is None
+    with pytest.raises(KeyboardInterrupt):
+        formalize_statement(
+            LEMMA, llm=FakeLLM([reply(BLOCK)]), checker=checker(KeyboardInterrupt())
+        )

@@ -8,9 +8,11 @@ from functools import partial
 from pathlib import Path
 from typing import Literal
 
-from atlas.common.llm import LLM, LLMError, Message
+from jsonschema import ValidationError
 
-from .attempt import REQUEST, Attempt
+from atlas.common.llm import LLM, Message
+
+from .attempt import REQUEST, RESPONSE, Attempt
 from .checker import Checker, CheckerError, retry
 from .checker import SocketChecker as SocketChecker
 
@@ -151,10 +153,18 @@ def _run(
             retry(checker.version, sleep), model=llm.model, prompt_version=goal.version
         )
         preflight = retry(partial(checker.check, base), sleep)
+        RESPONSE.validate(preflight)
         if preflight["status"] != "statement_ok":
             raise RuntimeError(f"Statement preflight failed: {preflight}")
+    except (CheckerError, RuntimeError, ValidationError) as error:
+        raise FormalizerStopped(attempts) from error
+
+    # Template errors are caller-visible until a model call may have been billed.
+    messages = goal.messages(None)
+    try:
         for number in range(1, limit + 1):
-            messages = goal.messages(attempts[-1] if attempts else None)
+            if attempts:
+                messages = goal.messages(attempts[-1])
             attempt = Attempt(number, messages)
             attempts.append(attempt)
             attempt.read(llm.complete(messages, max_output_tokens=tokens))
@@ -166,7 +176,7 @@ def _run(
             attempt.judge(retry(check, sleep), success, goal.timeout_s)
             if attempt.outcome == success:
                 break
-    except (LLMError, CheckerError, RuntimeError) as error:
+    except Exception as error:
         raise FormalizerStopped(attempts) from error
     return attempts, versions
 
