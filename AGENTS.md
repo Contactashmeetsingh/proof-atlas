@@ -139,12 +139,13 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 - **Follow-up, contract version 2 (branch `codex/CX-02-kernel-recheck`):** load the banned text from `contracts/lean_check.banned.json`, recheck every would-be `proved` with `leanchecker`, and report `contract_version` 2. `make test-lean` passes all 22 cases, runs `lean_check.commands.lean` against the text check, and shows `kernel_recheck` for `forged_theorem` with the text check skipped. Add unit tests for `sorryAx` being refused and for a recheck that fails to run giving 500. Report the peak memory of three checks at once.
 
 ### CX-03: formalize → check → repair library, plus the LLM provider layer (Phase 2)
-- **Needs:** `contracts/formalizer.md`, a running CX-02, prompts in `atlas/prompts/formalizer/`.
-- **Paths:** `atlas/formalizer/`, `atlas/common/llm/`, `fixtures/cassettes/`.
-- **Build:**
-  - `atlas/common/llm`: a provider interface with an Anthropic provider, a `FakeProvider` with scripted replies, and cassette record/replay that strips keys and headers. Model IDs come from config.
-  - `atlas/formalizer`: `formalize_statement` (calls the checker in statement mode) and `prove` (attempt → Lean errors → feedback → retry, up to `max_attempts`). Returns final status, attempts and the full transcript.
-- **Done when:** with `FakeProvider`, (1) it succeeds on attempt 2 and the second prompt contains the Lean error text from attempt 1; (2) it returns `failed` after `max_attempts`; (3) a statement that doesn't elaborate comes back as an error; (4) a replay test on a recorded cassette passes with networking disabled.
+- **Needs:** `contracts/llm.md`, `contracts/formalizer.md`, a running CX-02, prompts in `atlas/prompts/formalizer/`.
+- **Paths:** `atlas/formalizer/`, `atlas/common/`, `fixtures/cassettes/`.
+- **Build, as two PRs:**
+  1. `codex/CX-03-llm`: `atlas/common/llm` and `atlas/common/config.py`, as in `contracts/llm.md`.
+  2. `codex/CX-03-formalizer`, after the first is merged: `atlas/formalizer`, as in `contracts/formalizer.md`. Package the prompt files with it.
+- **Done when, first PR:** tests against a local HTTP server cover every row of the error table and the budget rule; replaying a cassette works with networking disabled; a test shows the key never reaches an error message or a cassette.
+- **Done when, second PR:** with `FakeLLM` and a fake checker, (1) it succeeds on attempt 2 and the second prompt contains the Lean error text from attempt 1; (2) it returns `failed` after `max_attempts`; (3) a statement that Lean never accepts comes back as `unformalized`, with the Lean error in its attempts; (4) every stop in "When there is no answer" raises `FormalizerStopped` and keeps the paid replies. `make test-lean` also runs one scripted lemma through the real checker, from text to `proved`.
 
 ### CX-04: statement checker + mutation suite (Phase 3)
 - **Needs:** `contracts/statement_check.md`, prompts in `atlas/prompts/statement_check/`.
