@@ -1,5 +1,6 @@
 import json
 import time
+import traceback
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
@@ -134,10 +135,13 @@ def test_settings(server: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
     url, replies, calls = server
     monkeypatch.setenv("ATLAS_TEST_BASE_URL", url)
     monkeypatch.setenv("ATLAS_TEST_MODEL", "test")
-    monkeypatch.setenv("ATLAS_TEST_API_KEY_ENV", "CX03_DUMMY_SECRET")
     monkeypatch.delenv("CX03_DUMMY_SECRET", raising=False)
-    with pytest.raises(ValueError, match="CX03_DUMMY_SECRET"):
-        llm.open_llm("test", live=True, output_token_budget=5)
+    monkeypatch.setenv(KEY, "dummy")
+    for value in (KEY, "CX03_DUMMY_SECRET"):
+        monkeypatch.setenv("ATLAS_TEST_API_KEY_ENV", value)
+        with pytest.raises(ValueError, match="ATLAS_TEST_API_KEY_ENV") as error:
+            llm.open_llm("test", live=True, output_token_budget=5)
+        assert value not in "".join(traceback.format_exception(error.value))
     monkeypatch.setenv("CX03_DUMMY_SECRET", KEY)
     with pytest.raises(ValueError):
         llm.open_llm("test", output_token_budget=5)

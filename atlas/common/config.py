@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 _RESERVED = {"model", "messages", "max_tokens", "stream", "n", "max_completion_tokens"}
 
@@ -19,6 +20,17 @@ def _required(name: str) -> str:
     return value
 
 
+def _api_key(setting: str) -> str:
+    # A pasted key can look like a variable name. Never echo either value.
+    name = _required(setting)
+    if not re.fullmatch(r"[A-Z_][A-Z0-9_]*", name):
+        raise ValueError(f"Invalid variable name in {setting}")
+    key = os.getenv(name)
+    if not key or not key.strip():
+        raise ValueError(f"The variable named by {setting} is not set")
+    return key
+
+
 def llm_settings(role: str) -> dict:
     """Resolve the key indirectly so each role can choose its provider."""
     prefix = f"ATLAS_{role.upper()}_"
@@ -31,6 +43,6 @@ def llm_settings(role: str) -> dict:
     return dict(
         base_url=_required(prefix + "BASE_URL"),
         model=_required(prefix + "MODEL"),
-        api_key=_required(_required(prefix + "API_KEY_ENV")),
+        api_key=_api_key(prefix + "API_KEY_ENV"),
         options=options,
     )
