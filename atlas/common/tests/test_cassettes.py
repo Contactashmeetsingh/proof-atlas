@@ -16,8 +16,13 @@ def test_record_and_replay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     replies = [ANSWER, replace(ANSWER, text="four")]
     fake = llm.FakeLLM(replies, model="configured")
     recorder = llm.RecordingLLM(fake, path, "test-key")
+    competing = llm.RecordingLLM(llm.FakeLLM([ANSWER]), path, "test-key")
     for reply in replies:
         assert recorder.complete(ASK, max_output_tokens=5) == reply
+    with pytest.raises(llm.LLMError):
+        llm.RecordingLLM(fake, path, "test-key")
+    with pytest.raises(llm.LLMError):
+        competing.complete(ASK, max_output_tokens=5)
     assert fake.calls == [ASK, ASK]
     with pytest.raises(llm.LLMError):
         fake.complete(ASK, max_output_tokens=5)

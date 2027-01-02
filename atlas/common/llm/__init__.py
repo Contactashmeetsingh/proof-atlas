@@ -84,6 +84,8 @@ class CassetteLLM:
 
 class RecordingLLM:
     def __init__(self, llm: LLM, path: Path, api_key: str) -> None:
+        if path.exists() or path.is_symlink():
+            raise LLMError("Refusing to overwrite a cassette")
         self.model = llm.model
         self._llm, self._path, self._key = llm, path, api_key
         self._calls: list[dict] = []
@@ -97,7 +99,13 @@ class RecordingLLM:
         escaped = json.dumps(self._key, ensure_ascii=False)[1:-1]
         if self._key in text or escaped in text:
             raise LLMError("Refusing to record a secret")
-        self._path.write_text(text, encoding="utf-8")
+        # Another recorder could have created the file during the first call.
+        mode = "w" if self._calls else "x"
+        try:
+            with self._path.open(mode, encoding="utf-8") as file:
+                file.write(text)
+        except FileExistsError:
+            raise LLMError("Refusing to overwrite a cassette") from None
         self._calls = calls
         return reply
 
