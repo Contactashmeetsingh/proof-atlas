@@ -5,7 +5,7 @@ statement? It calls no language model. CX-02 builds it, CL-03 and CX-03 use it.
 
 - `lean_check.schema.json` is the exact shape of requests and responses.
 - `lean_check.banned.json` is the text the checker refuses. Load it, don't copy it.
-- `lean_check.cases.json` is the test suite: 22 requests with the answer each
+- `lean_check.cases.json` is the test suite: 26 requests with the answer each
   must get.
 - `lean_check.commands.lean` prints every token that can start a Lean command.
 

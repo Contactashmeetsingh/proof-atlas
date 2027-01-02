@@ -30,7 +30,7 @@ math problem --> Andy finds a proof --> Lean checks each lemma --> clickable pro
 | Database, API, proof map, explanations, animations | not started |
 | Layout checker with monitoring and rollback | not started |
 
-The checker passes its 22 test cases, but Andy doesn't use it yet. It has not
+The checker passes its 26 test cases, but Andy doesn't use it yet. It has not
 checked any of Andy's proofs, so treat every proof Andy produces as unverified.
 
 ## Run Andy
