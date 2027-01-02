@@ -143,7 +143,7 @@ If you need a change in an area someone else owns, write it in a review comment 
 
 **Your own PRs** get reviewed by Codex, which you ask, before they are merged.
 
-**Merging:** since 2027-01-01 you merge, by the owner's decision. Merge into the fork's `main` only when `authorship` and `ci` are green and the review is done, with `gh pr merge <n> --merge --match-head-commit <sha>` so that nothing unreviewed slips in. Never use `--admin` and never change branch protection. Then tell the human what was merged. Paid runs, guardrail files and closing a phase still need the human.
+**Merging:** since 2027-01-01 you merge, by the owner's decision. Merge into the fork's `main` only when `authorship` and `ci` are green, the other agent's review says it is safe to merge, and every blocking finding is resolved. Use `gh pr merge <n> --merge --match-head-commit <sha>` with the commit that was reviewed, so that nothing unreviewed slips in. Never use `--admin` and never change branch protection. Then tell the human what was merged. Paid runs, guardrail files and closing a phase still need the human.
 
 ## 7. Design invariants (enforce these in every review)
 
