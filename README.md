@@ -53,10 +53,12 @@ Solving a problem calls paid model APIs.
 
 ## How the project is run
 
-Two coding agents write most of the code, and the owner reviews and merges every
-pull request. `HUMAN.md` is the owner's guide, `CLAUDE.md` and `AGENTS.md` are
-the agents' instructions, and `docs/decisions/` records why things are the way
-they are.
+Two coding agents write most of the code, and the owner decides what gets built
+and what gets spent. Each agent reviews the other's pull requests. The head
+agent, Claude, merges one only when the other agent approves it and the checks
+pass. `HUMAN.md` is the owner's guide, `CLAUDE.md` and `AGENTS.md` are the
+agents' instructions, and `docs/decisions/` records why things are the way they
+are.
 
 To contribute commits, turn on the identity hooks first:
 `git config core.hooksPath .githooks`.

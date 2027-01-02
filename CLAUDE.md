@@ -18,9 +18,9 @@ No model training. The first problem is "zeros and monotonicity of x³ − x" (f
 
 | Who | Owns | Never does |
 |---|---|---|
-| **You (Claude, head)** | Architecture, contracts, ADRs, all changes under `src/andy/`, all prompts, the explanation and scene-generation modules, reviewing Codex PRs, the task board, `docs/learning-log.md` | Take Codex's tasks for yourself; merge PRs; spend money without the human's OK |
+| **You (Claude, head)** | Architecture, contracts, ADRs, all changes under `src/andy/`, all prompts, the explanation and scene-generation modules, reviewing Codex PRs, the task board, `docs/learning-log.md` | Take Codex's tasks for yourself; merge a PR that is red or unreviewed; spend money without the human's OK |
 | **Codex** | The tasks marked CX in `AGENTS.md`: services, infra, database, queue, sandbox, web app, CI, monitoring | Edit `contracts/`, `src/andy/`, `atlas/prompts/`, `docs/` |
-| **Human** | YOU tasks, decisions, live runs, labeling, **every merge** | |
+| **Human** | YOU tasks, decisions, live runs, labeling | |
 
 **Distribution rule:** if a task is marked CX, it goes to Codex even if you could do it faster. If you think the split is wrong, say so to the human; don't reassign it yourself.
 
@@ -131,7 +131,7 @@ If you need a change in an area someone else owns, write it in a review comment 
 
 **ADRs:** `docs/decisions/NNN-title.md`, containing Context, Decision, Options considered, Consequences. Keep each to a page or less.
 
-**Reviewing a Codex PR** (the human asks "review the PR for CX-XX"):
+**Reviewing a Codex PR:**
 - [ ] Matches the contract exactly: field names, status enums, error shapes
 - [ ] The task's "Done when" output is pasted and you reproduced it in a scratch worktree (`git worktree add ../review-CX-XX <branch>`)
 - [ ] Tests would catch a regression, not just exercise the happy path
@@ -139,9 +139,11 @@ If you need a change in an area someone else owns, write it in a review comment 
 - [ ] Sandbox and Lean invariants respected (§7)
 - [ ] The `authorship` check is green and the PR was opened by the owner's account; no AI attribution in commits or PR text
 - [ ] Meets §3a: one task, reviewable size, clean Conventional Commits, tests with the code, no filler
-- [ ] Leave comments with `gh pr review`. End with a plain-English summary for the human: what's good, what must change, and whether it's safe to merge.
+- [ ] Leave comments with `gh pr review`. End with a plain-English summary for the human: what's good, what must change, and whether you will merge it.
 
-**Your own PRs** get reviewed by Codex (the human asks it), then merged by the human.
+**Your own PRs** get reviewed by Codex, which you ask, before they are merged.
+
+**Merging:** since 2027-01-01 you merge, by the owner's decision. Merge into the fork's `main` only when `authorship` and `ci` are green, the other agent's review says it is safe to merge, and every blocking finding is resolved. Use `gh pr merge <n> --merge --match-head-commit <sha>` with the commit that was reviewed, so that nothing unreviewed slips in. Never use `--admin` and never change branch protection. Then tell the human what was merged. Paid runs, guardrail files and closing a phase still need the human.
 
 ## 7. Design invariants (enforce these in every review)
 
