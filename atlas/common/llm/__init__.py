@@ -127,6 +127,8 @@ def _parse(data: bytes) -> Completion:
     if reason in ("aborted", "insufficient_system_resource"):
         raise LLMUnavailable("Provider stopped early")
     text, model = choice["message"]["content"], result["model"]
+    if text is None:
+        text = ""
     if not all(isinstance(s, str) for s in (text, model, reason)):
         raise LLMUnavailable("Invalid completion")
     inputs, outputs = usage["prompt_tokens"], usage["completion_tokens"]

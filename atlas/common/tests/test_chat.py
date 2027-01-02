@@ -12,8 +12,8 @@ KEY = "made-up-key"
 USAGE = {"prompt_tokens": 8, "completion_tokens": 3, "prompt_cache_hit_tokens": 2}
 
 
-def answer(reason: str = "stop", usage: dict = USAGE) -> bytes:
-    message = {"content": "", "reasoning_content": "private"}
+def answer(reason: str = "stop", usage: dict = USAGE, text: str | None = "") -> bytes:
+    message = {"content": text, "reasoning_content": "private"}
     choice = {"finish_reason": reason, "message": message}
     return json.dumps({"model": "served", "choices": [choice], "usage": usage}).encode()
 
@@ -80,7 +80,7 @@ def test_errors(server: tuple, status: int, data: bytes | None, attempts: int) -
             client.complete([], max_output_tokens=1)
         assert len(calls) == attempts
     else:
-        replies.append((200, answer("length")))
+        replies.append((200, answer("length", text=None)))
         reply = client.complete([], max_output_tokens=5)
         assert reply == llm.Completion("", "length", "served", 8, 2, 3)
         assert len(calls) == attempts + 1
@@ -97,7 +97,7 @@ def test_budget(server: tuple) -> None:
             client.complete([], max_output_tokens=5)
     assert KEY not in str(error.value) and waits == [2, 8]
     replies.append((200, answer()))
-    client.complete([], max_output_tokens=5)
+    assert client.complete([], max_output_tokens=5).text == ""
     with pytest.raises(llm.BudgetExceeded):
         client.complete([], max_output_tokens=3)
     usage = {"prompt_tokens": 1, "completion_tokens": 2}
