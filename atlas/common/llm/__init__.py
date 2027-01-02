@@ -202,7 +202,15 @@ class ChatCompletionsLLM:
     ) -> None:
         if not _valid_count(output_token_budget):
             raise ValueError("Expected a nonnegative token budget")
-        url = urlsplit(base_url)
+        if not api_key or not api_key.isascii() or not api_key.isprintable():
+            raise ValueError("Invalid API key for Authorization header")
+        try:
+            url = urlsplit(base_url)
+            port = url.port
+        except ValueError:
+            raise ValueError("Invalid base URL or port") from None
+        if url.username is not None or port == 0 or url.netloc.endswith(":"):
+            raise ValueError("Invalid base URL credentials or port")
         local_http = url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1")
         if not url.hostname or (url.scheme != "https" and not local_http):
             raise ValueError("Base URL must use HTTPS except on localhost or 127.0.0.1")

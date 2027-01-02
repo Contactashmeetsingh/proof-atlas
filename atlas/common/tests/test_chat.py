@@ -131,6 +131,23 @@ def test_http_only_on_local_hosts() -> None:
     llm.ChatCompletionsLLM("https://example.invalid", "test", KEY, 5)
 
 
+@pytest.mark.parametrize(
+    "host, key",
+    [
+        (f"user:{KEY}@localhost", KEY),
+        (f"{KEY}@localhost", KEY),
+        (f"localhost:{KEY}", KEY),
+        ("localhost:65536", KEY),
+        ("localhost", KEY + "\n"),
+        ("localhost", KEY + "é"),
+    ],
+)
+def test_invalid_credentials_and_ports(host: str, key: str) -> None:
+    with pytest.raises(ValueError) as error:
+        llm.ChatCompletionsLLM(f"https://{host}", "test", key, 5)
+    assert KEY not in "".join(traceback.format_exception(error.value))
+
+
 def test_settings(server: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
     url, replies, calls = server
     monkeypatch.setenv("ATLAS_TEST_BASE_URL", url)
