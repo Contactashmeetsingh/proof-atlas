@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Lean check, contract version 1",
+  "title": "Lean check, contract version 2",
   "$defs": {
     "name": {
       "type": "string",
@@ -173,7 +173,7 @@
       ],
       "properties": {
         "contract_version": {
-          "const": 1
+          "const": 2
         },
         "status": {
           "enum": [
@@ -205,11 +205,12 @@
           "enum": [
             "banned_text",
             "axiom_not_allowed",
+            "kernel_recheck",
             null
           ]
         },
         "rejected_detail": {
-          "description": "The banned text or the axiom that was found.",
+          "description": "The banned text, the axiom, or the first 4,000 characters of the recheck output.",
           "type": [
             "string",
             "null"

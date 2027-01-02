@@ -1,0 +1,52 @@
+{
+  "anywhere": [
+    "sorry", "admit", "native_decide", "skipKernelTC", "implemented_by", "atlas_", "#",
+    "@[", "0x", "0X"
+  ],
+  "names_and_statements": [
+    ":=", "--", "/-", "-/"
+  ],
+  "words": [
+    "abbrev", "add_aesop_rules", "alias", "allow_unused_tactic", "assert_no_sorry",
+    "assert_not_exists", "assert_not_imported", "attribute", "axiom",
+    "binder_predicate", "builtin_cbv_simproc", "builtin_cbv_simproc_decl",
+    "builtin_cbv_simproc_pattern", "builtin_dsimproc", "builtin_dsimproc_decl",
+    "builtin_grind_propagator", "builtin_initialize", "builtin_simproc",
+    "builtin_simproc_decl", "builtin_simproc_pattern", "by_elab", "cbv_simproc",
+    "cbv_simproc_decl", "cbv_simproc_pattern", "class", "coinductive", "compile_def",
+    "compile_inductive", "declare_aesop_rule_sets", "declare_bitwise_int_theorems",
+    "declare_bitwise_uint_theorems", "declare_command_config_elab",
+    "declare_command_config_elab_legacy", "declare_config_elab",
+    "declare_config_elab_legacy", "declare_core_config_elab",
+    "declare_decidable_int_quantifiers", "declare_decidable_uint_quantifiers",
+    "declare_eval_bin", "declare_eval_bin_bitwise", "declare_eval_bin_bool_pred",
+    "declare_int_theorems", "declare_simp_like_tactic", "declare_sint_simprocs",
+    "declare_syntax_cat", "declare_term_config_elab", "declare_uint_simprocs",
+    "declare_uint_theorems", "def", "def_eval_config_item", "def_wanted", "deprecate",
+    "deprecated_module", "deprecated_syntax", "deriving", "docs_to_verso", "dsimproc",
+    "dsimproc_decl", "elab", "elab_rules", "elab_stx_quot", "end", "erase_aesop_rules",
+    "example", "export", "extend_docs", "extern", "gen_injective_theorems",
+    "grind_annotated", "grind_pattern", "grind_propagator", "guard_min_heartbeats",
+    "import", "include", "inductive", "infix", "infixl", "infixr", "init_grind_norm",
+    "init_quot", "initialize", "initialize_simps_projections",
+    "insert_to_additive_translation", "insert_to_dual_translation", "instance",
+    "instance_wanted", "irreducible_def", "lemma", "library_note", "local",
+    "lrat_proof", "macro", "macro_rules", "meta", "mk_iff_of_inductive_prop", "mutual",
+    "name_poly_vars", "name_power_vars", "namespace", "noncomputable", "nonrec",
+    "norm_cast_add_elim", "notation", "notation3", "omit", "opaque", "open", "partial",
+    "postfix", "prefix", "private", "proof_wanted", "protected", "public", "recall",
+    "recommended_spelling", "register_builtin_option", "register_error_explanation",
+    "register_grind_attr", "register_hint", "register_label_attr",
+    "register_linter_set", "register_option", "register_simp_attr",
+    "register_sym_dsimp", "register_sym_simp", "register_sym_simp_attr",
+    "register_tactic_tag", "register_try?_tactic", "reset_grind_attrs", "run_cmd",
+    "run_elab", "run_meta", "run_tac", "scoped", "seal", "section",
+    "set_library_suggestions", "set_option", "show_panel_widgets", "simproc",
+    "simproc_decl", "simproc_pattern", "structure", "sudo", "suppress_compilation",
+    "syntax", "tactic_extension", "theorem", "theorem_wanted", "to_additive_name_hint",
+    "to_dual_for", "to_dual_insert_cast", "to_dual_insert_cast_fun",
+    "to_dual_name_hint", "unif_hint", "universe", "unlock_limits", "unsafe", "unseal",
+    "unset_option", "unsuppress_compilation", "variable", "variables", "whatsnew",
+    "with_weak_namespace"
+  ]
+}
