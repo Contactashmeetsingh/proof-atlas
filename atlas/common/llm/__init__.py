@@ -58,6 +58,11 @@ class LLMError(Exception):
     """A model call failed, independently of the proof."""
 
 
+def _check_limit(limit: int) -> None:
+    if type(limit) is not int or limit < 1:
+        raise ValueError("Expected a positive output token limit")
+
+
 class FakeLLM:
     """Capture prompts and return scripted replies in order."""
 
@@ -68,6 +73,7 @@ class FakeLLM:
 
     def complete(self, messages: Messages, *, max_output_tokens: int) -> Completion:
         """Keep a snapshot of the prompt and consume one scripted reply."""
+        _check_limit(max_output_tokens)
         self.calls.append(list(messages))
         reply = next(self._replies, None)
         if reply is None:
@@ -80,6 +86,7 @@ class CassetteMiss(LLMError):
 
 
 def _request(model: str, messages: Messages, limit: int) -> dict:
+    _check_limit(limit)
     prompt = [asdict(m) for m in messages]
     return dict(model=model, messages=prompt, max_output_tokens=limit)
 
@@ -236,8 +243,7 @@ class ChatCompletionsLLM:
 
     def complete(self, messages: Messages, *, max_output_tokens: int) -> Completion:
         """Retry only failures known to be free, checking the budget on every try."""
-        if not _valid_count(max_output_tokens):
-            raise ValueError("Expected a nonnegative token limit")
+        _check_limit(max_output_tokens)
         body = dict(self._options, model=self.model, max_tokens=max_output_tokens)
         body["messages"] = [asdict(m) for m in messages]
         data = json.dumps(body).encode()
