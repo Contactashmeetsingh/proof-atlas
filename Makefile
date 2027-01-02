@@ -21,7 +21,7 @@ lint:
 	cd atlas && $(UV) ruff check . && $(UV) ruff format --check .
 
 test:
-	cd atlas && $(UV) --extra lean-checker pytest -q
+	cd atlas && $(UV) --extra lean-checker --extra formalizer pytest -q
 
 test-lean:
 	$(COMPOSE) run --rm --build -T \

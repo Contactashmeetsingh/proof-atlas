@@ -17,9 +17,10 @@ dependencies = []
 
 [project.optional-dependencies]
 lean-checker = ["fastapi==0.170.4", "uvicorn==0.58.0", "jsonschema==4.26.0"]
+formalizer = ["jsonschema==4.26.0"]
 
 [tool.hatch.build]
-include = ["**/*.py"]
+include = ["**/*.py", "/prompts/formalizer/*.md", "/formalizer/contracts/lean_check.schema.json"]
 exclude = ["**/tests", "/build", "/.venv", "/web", "/lean_project"]
 dev-mode-dirs = [".."]
 
