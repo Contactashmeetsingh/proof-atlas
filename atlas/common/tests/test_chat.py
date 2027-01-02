@@ -33,6 +33,14 @@ def server() -> Iterator[tuple[str, list, list]]:
             if data is None:
                 time.sleep(0.2)
                 data = answer()
+            if data == b"\n":
+                for _ in range(40):
+                    try:
+                        self.wfile.write(data)
+                    except ConnectionError:
+                        return  # The client closed the connection at its deadline.
+                    time.sleep(0.02)
+                data = answer()
             self.wfile.write(data)
 
     with HTTPServer(("127.0.0.1", 0), Handler) as http:
@@ -52,6 +60,7 @@ def server() -> Iterator[tuple[str, list, list]]:
         (429, KEY.encode(), 3),
         (503, KEY.encode(), 3),
         (200, None, 1),
+        (200, b"\n", 1),
         (200, KEY.encode(), 1),
         (200, answer(usage={}), 1),
         (200, answer("aborted"), 1),
@@ -68,11 +77,14 @@ def test_errors(server: tuple, status: int, data: bytes | None, attempts: int) -
         KEY,
         5,
         sleep=waits.append,
-        read_timeout=0.05 if data is None else 2,
+        read_timeout=0.1 if data in (None, b"\n") else 2,
     )
     expected = llm.LLMRefused if status == 401 else llm.LLMUnavailable
+    start = time.monotonic()
     with pytest.raises(expected) as error:
         client.complete([], max_output_tokens=5)
+    if data == b"\n":
+        assert time.monotonic() - start < 0.6
     assert KEY not in str(error.value)
     assert waits == ([2, 8] if attempts == 3 else [])
     if status == 200:
@@ -92,9 +104,12 @@ def test_budget(server: tuple) -> None:
     client = llm.ChatCompletionsLLM(url, "test", KEY, 5, sleep=waits.append)
     with pytest.raises(ValueError):
         client.complete([], max_output_tokens=-5)
-    with patch("socket.create_connection", side_effect=ConnectionRefusedError(KEY)):
+    with patch(
+        "socket.create_connection", side_effect=ConnectionRefusedError(KEY)
+    ) as dial:
         with pytest.raises(llm.LLMUnavailable) as error:
             client.complete([], max_output_tokens=5)
+    assert dial.call_args.args[1] == 10
     assert KEY not in str(error.value) and waits == [2, 8]
     replies.append((200, answer()))
     assert client.complete([], max_output_tokens=5).text == ""

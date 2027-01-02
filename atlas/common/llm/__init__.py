@@ -1,11 +1,12 @@
 import json
 import time
-from collections.abc import Callable, Sequence
-from contextlib import closing
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import closing, contextmanager, suppress
 from dataclasses import asdict, dataclass
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
-from threading import Lock
+from socket import SHUT_RDWR, socket
+from threading import Lock, Timer
 from typing import Literal, Protocol
 from urllib.parse import urlsplit
 
@@ -140,6 +141,25 @@ def _parse(data: bytes) -> Completion:
     return Completion(text, finish, model, inputs, cached, outputs)
 
 
+@contextmanager
+def _deadline(sock: socket, seconds: float) -> Iterator[None]:
+    # Blank lines reset a socket's idle timeout. Interrupt even a busy read.
+    def interrupt() -> None:
+        with suppress(OSError):  # The peer may already have closed the socket.
+            sock.shutdown(SHUT_RDWR)
+
+    sock.settimeout(seconds)
+    end = time.monotonic() + seconds
+    timer = Timer(seconds, interrupt)
+    timer.start()
+    try:
+        yield
+        if time.monotonic() >= end:
+            raise LLMUnavailable("Answer deadline exceeded")
+    finally:
+        timer.cancel()
+
+
 class ChatCompletionsLLM:
     def __init__(
         self,
@@ -194,22 +214,24 @@ class ChatCompletionsLLM:
     def _post(self, data: bytes) -> Completion | None:
         # None means the call is safe to retry. Once connected, a dropped
         # response may still have been billed, even if no headers arrived.
-        with closing(self._connection(self._host, timeout=self._timeout)) as conn:
+        with closing(self._connection(self._host, timeout=10)) as conn:
             try:
                 conn.connect()
             except OSError:
                 return None
             try:
-                conn.request("POST", self._path, data, self._headers)
-                with conn.getresponse() as response:
-                    status = response.status
-                    if status == 429 or 500 <= status < 600:
-                        return None
-                    if 400 <= status < 500:
-                        raise LLMRefused(f"Request refused (HTTP {status})")
-                    if not 200 <= status < 300:
-                        raise LLMUnavailable("Unexpected HTTP status")
-                    return _parse(response.read())
+                with _deadline(conn.sock, self._timeout):
+                    conn.request("POST", self._path, data, self._headers)
+                    with conn.getresponse() as response:
+                        status = response.status
+                        if status == 429 or 500 <= status < 600:
+                            return None
+                        if 400 <= status < 500:
+                            raise LLMRefused(f"Request refused (HTTP {status})")
+                        if not 200 <= status < 300:
+                            raise LLMUnavailable("Unexpected HTTP status")
+                        body = response.read()
+                return _parse(body)
             except (OSError, HTTPException, *_BAD_RESPONSE):
                 raise LLMUnavailable("Unreadable provider response") from None
 
