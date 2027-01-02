@@ -143,10 +143,13 @@ def test_settings(server: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
         llm.open_llm("test", output_token_budget=5)
     with pytest.raises(ValueError):
         llm.open_llm("test", live=True)
-    for field in ("model", "messages", "max_tokens", "stream"):
+    fields = ("n", "max_completion_tokens", "model", "messages", "max_tokens", "stream")
+    for field in fields:
         monkeypatch.setenv("ATLAS_TEST_OPTIONS", json.dumps({field: True}))
         with pytest.raises(ValueError, match="ATLAS_TEST_OPTIONS"):
             llm.open_llm("test", live=True, output_token_budget=5)
+        with pytest.raises(ValueError):
+            llm.ChatCompletionsLLM(url, "test", KEY, 5, options={field: 2})
     monkeypatch.setenv("ATLAS_TEST_OPTIONS", '{"reasoning_effort":"high"}')
     replies.append((200, answer()))
     client = llm.open_llm("test", live=True, output_token_budget=5)

@@ -10,7 +10,7 @@ from threading import Lock, Timer
 from typing import Literal, Protocol
 from urllib.parse import urlsplit
 
-from ..config import llm_settings
+from ..config import llm_settings, validate_options
 
 
 @dataclass(frozen=True)
@@ -192,6 +192,8 @@ class ChatCompletionsLLM:
         self._path = url.path.rstrip("/") + "/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._headers["Content-Type"] = "application/json"
+        if options is not None:
+            validate_options(options)
         self._options = dict(options or {}, stream=False)
         self._sleep, self._timeout = sleep, read_timeout
         self._remaining = output_token_budget

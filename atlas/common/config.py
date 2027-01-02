@@ -3,7 +3,13 @@
 import json
 import os
 
-_RESERVED = {"model", "messages", "max_tokens", "stream"}
+_RESERVED = {"model", "messages", "max_tokens", "stream", "n", "max_completion_tokens"}
+
+
+def validate_options(options: object, name: str = "OPTIONS") -> None:
+    """Keep the request and its spending limit under the client's control."""
+    if not isinstance(options, dict) or options.keys() & _RESERVED:
+        raise ValueError(f"Invalid or reserved fields in {name}")
 
 
 def _required(name: str) -> str:
@@ -21,8 +27,7 @@ def llm_settings(role: str) -> dict:
         options = json.loads(os.getenv(name, "{}"))
     except ValueError:
         raise ValueError(f"Invalid JSON in {name}") from None
-    if not isinstance(options, dict) or options.keys() & _RESERVED:
-        raise ValueError(f"Invalid or reserved fields in {name}")
+    validate_options(options, name)
     return dict(
         base_url=_required(prefix + "BASE_URL"),
         model=_required(prefix + "MODEL"),
