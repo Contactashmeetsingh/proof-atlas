@@ -12,14 +12,21 @@ from threading import BoundedSemaphore, Event, Thread
 from fastapi import FastAPI, HTTPException
 from jsonschema import Draft202012Validator
 
-from .runner import run, warm_up
-from .source import CONTRACTS, Source, banned_text, verdict
+from .runner import check_source, warm_up
+from .source import CONTRACTS, Source, banned_text
 
 schema = json.loads((CONTRACTS / "lean_check.schema.json").read_text())
 request = Draft202012Validator(schema | {"$ref": "#/$defs/request"})
 defaults = dict(messages=[], axioms=None, rejected_reason=None, rejected_detail=None)
-mathlib = tomllib.loads(Path("lakefile.toml").read_text())["require"][0]
-lean = Path("lean-toolchain").read_text().strip().removeprefix("leanprover/lean4:v")
+project = (
+    Path.cwd()
+    if Path("lakefile.toml").is_file()
+    else CONTRACTS.parent / "atlas/lean_project"
+)
+mathlib = tomllib.loads((project / "lakefile.toml").read_text())["require"][0]
+lean = (
+    (project / "lean-toolchain").read_text().strip().removeprefix("leanprover/lean4:v")
+)
 ready = Event()
 slots = BoundedSemaphore(3)
 
@@ -44,7 +51,7 @@ def health() -> dict:
 @app.get("/version")
 def version() -> dict:
     """Identify the contract and the exact pinned Lake environment."""
-    return dict(contract_version=1, lean_version=lean, mathlib_rev=mathlib["rev"])
+    return dict(contract_version=2, lean_version=lean, mathlib_rev=mathlib["rev"])
 
 
 def _judge(query: dict) -> dict:
@@ -54,10 +61,10 @@ def _judge(query: dict) -> dict:
         )
     source = Source(query)
     try:
-        return verdict(source, *run(source.text, query.get("timeout_s", 60)))
+        return check_source(source, query.get("timeout_s", 60))
     except subprocess.TimeoutExpired:
         return {"status": "timeout"}
-    except RuntimeError as error:
+    except (OSError, RuntimeError) as error:
         raise HTTPException(500, str(error)) from error
 
 
