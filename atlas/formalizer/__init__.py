@@ -104,7 +104,9 @@ class _Goal:
 
     def messages(self, previous: Attempt | None) -> list[Message]:
         """Insert caller text once and keep only the most recent repair."""
-        template = (_ROOT.parent / "prompts" / f"{self.version}.md").read_text()
+        template = (_ROOT.parent / "prompts" / f"{self.version}.md").read_text(
+            encoding="utf-8"
+        )
         _, system, task, repair = re.split(
             r"^<!-- (?:system|task|retry) -->$", template, flags=re.M
         )

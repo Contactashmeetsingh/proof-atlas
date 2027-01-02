@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import deque
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -10,11 +11,23 @@ from jsonschema import Draft202012Validator
 from atlas.common.llm import Completion, Message
 
 _SCHEMA = json.loads(
-    (Path(__file__).parent / "contracts/lean_check.schema.json").read_text()
+    (Path(__file__).parent / "contracts/lean_check.schema.json").read_text(
+        encoding="utf-8"
+    )
 )
 REQUEST = Draft202012Validator(_SCHEMA | {"$ref": "#/$defs/request"})
 RESPONSE = Draft202012Validator(_SCHEMA | {"$ref": "#/$defs/response"})
 _TEXT = Draft202012Validator(_SCHEMA | {"$ref": "#/$defs/text"})
+
+
+def _trim_block(block: str) -> str:
+    # Scan each blank line once and preserve indentation and internal line endings.
+    lines = deque(block.splitlines(keepends=True))
+    while lines and not lines[0].strip():
+        lines.popleft()
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "".join(lines).rstrip("\r\n")
 
 
 @dataclass
@@ -49,7 +62,7 @@ class Attempt:
             if len(blocks) != 1:
                 self.feedback = "Return exactly one code block marked `lean`."
             else:
-                lean = re.sub(r"\A(?:[ \t]*\r?\n)+|(?:\r?\n[ \t]*)+\Z", "", blocks[0])
+                lean = _trim_block(blocks[0])
                 if _TEXT.is_valid(lean):
                     self.lean = lean
                     return
