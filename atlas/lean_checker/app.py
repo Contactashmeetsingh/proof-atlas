@@ -13,9 +13,9 @@ from fastapi import FastAPI, HTTPException
 from jsonschema import Draft202012Validator
 
 from .runner import run, warm_up
-from .source import Source, banned_text, verdict
+from .source import CONTRACTS, Source, banned_text, verdict
 
-schema = json.loads(Path("lean_check.schema.json").read_text())
+schema = json.loads((CONTRACTS / "lean_check.schema.json").read_text())
 request = Draft202012Validator(schema | {"$ref": "#/$defs/request"})
 defaults = dict(messages=[], axioms=None, rejected_reason=None, rejected_detail=None)
 mathlib = tomllib.loads(Path("lakefile.toml").read_text())["require"][0]

@@ -26,6 +26,7 @@ test:
 test-lean:
 	$(COMPOSE) run --rm --build -T \
 		-v "$(CURDIR)/contracts/lean_check.cases.json:/tmp/cases.json:ro" \
+		-v "$(CURDIR)/contracts/lean_check.commands.lean:/tmp/commands.lean:ro" \
 		-v "$(CURDIR)/atlas/lean_checker/tests/run_cases.py:/tmp/run_cases.py:ro" \
 		lean python -u /tmp/run_cases.py
 

@@ -1,16 +1,19 @@
 """Build a fixed theorem and translate Lean diagnostics back to the request."""
 
+import json
 import re
+from pathlib import Path
 
-BANNED = re.compile(
-    r"sorry|admit|native_decide|skipKernelTC|implemented_by|atlas_|#|@\[|0x|0X|"
-    r"(?<![A-Za-z_])(?:axiom|unsafe|extern|opaque|theorem|lemma|def|abbrev|example|"
-    r"instance|structure|class|inductive|coinductive|mutual|notation3?|infix[lr]?|"
-    r"prefix|postfix|syntax|macro|macro_rules|elab|elab_rules|simproc|declare_syntax_cat|"
-    r"namespace|section|end|open|export|universe|variable|include|omit|attribute|"
-    r"set_option|local|scoped|private|protected|noncomputable|partial|initialize|"
-    r"import|deriving|run_tac|run_cmd|run_elab|run_meta|by_elab)(?![A-Za-z0-9_])"
-)
+# The image runs from the Lake project. Editable installs use the checkout.
+CONTRACTS = Path("contracts")
+if not CONTRACTS.is_dir():
+    CONTRACTS = Path(__file__).resolve().parents[2] / "contracts"
+
+policy = json.loads((CONTRACTS / "lean_check.banned.json").read_text())
+words = "|".join(map(re.escape, policy["words"]))
+anywhere = "|".join(map(re.escape, policy["anywhere"]))
+BANNED = re.compile(rf"{anywhere}|(?<![A-Za-z_])(?:{words})(?![A-Za-z0-9_])")
+RESTRICTED = re.compile("|".join(map(re.escape, policy["names_and_statements"])))
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -21,7 +24,7 @@ def banned_text(query: dict) -> str | None:
             text = item.get(key, "")
             if match := BANNED.search(text):
                 return match.group()
-            if key != "proof_body" and (match := re.search(":=|--|/-|-/", text)):
+            if key != "proof_body" and (match := RESTRICTED.search(text)):
                 return match.group()
     return None
 

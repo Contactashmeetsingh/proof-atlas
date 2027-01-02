@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from statistics import median
 
+from atlas.lean_checker.source import CONTRACTS, banned_text
 from jsonschema import Draft202012Validator
 
 SOCKET = "/tmp/test.sock"
@@ -26,8 +27,19 @@ def call(path: str, body: dict | None = None, expected: int = 200) -> dict:
     return json.loads(data) if expected == 200 else {}
 
 
+def _commands() -> None:
+    output = subprocess.check_output(
+        ["lake", "env", "lean", "/tmp/commands.lean"], text=True
+    )
+    tokens = set(output.splitlines()) - {"?", "$", "/--", "/-!"}
+    assert tokens, "Lean returned an empty command inventory"
+    missed = sorted(t for t in tokens if not banned_text(dict(PROOF, proof_body=t)))
+    assert not missed, f"Unblocked command tokens: {missed}"
+    print(f"{len(tokens)} command tokens blocked")
+
+
 def _cases() -> None:
-    schema = json.loads(Path("lean_check.schema.json").read_text())
+    schema = json.loads((CONTRACTS / "lean_check.schema.json").read_text())
     response = Draft202012Validator(schema | {"$ref": "#/$defs/response"})
     version = call("version")
     assert set(version) == {"lean_version", "mathlib_rev", "contract_version"}
@@ -96,6 +108,7 @@ with subprocess.Popen(command) as server:
         duplicate = dict(name="demo", statement="True", proof_body="trivial")
         call("check", dict(PROOF, dependencies=[duplicate]), 422)
         _cases()
+        _commands()
         _positions()
         _crash()
     finally:

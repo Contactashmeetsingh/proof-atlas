@@ -42,5 +42,5 @@ COPY --from=project atlas/lean_checker/*.py build/lean_checker/
 RUN cd build && uv sync --locked --no-editable --no-dev --extra lean-checker
 ENV PATH="/home/lean/build/.venv/bin:${PATH}"
 RUN python -c 'import atlas.lean_checker as checker; assert "site-packages" in checker.__file__'
-COPY --from=project contracts/lean_check.schema.json ./
+COPY --from=project contracts/lean_check.schema.json contracts/lean_check.banned.json contracts/
 CMD ["uvicorn", "atlas.lean_checker.app:app", "--uds", "/home/lean/run/checker.sock"]
