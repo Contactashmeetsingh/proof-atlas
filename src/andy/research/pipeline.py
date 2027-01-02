@@ -169,6 +169,7 @@ class AndyResearchPipeline:
         evaluation_fallback_provider=None,
         retriever: Optional[Retriever] = None,
         verifier: Verifier = verify_overall,
+        node_verifier=None,
         memory=None,
         stage_agent=None,
         session_store=None,
@@ -181,6 +182,7 @@ class AndyResearchPipeline:
         self.evaluation_fallback_provider = evaluation_fallback_provider or provider
         self.retriever = retriever
         self.verifier = verifier
+        self.node_verifier = node_verifier
         self.memory = memory or StructuredResearchMemory(paths)
         self.stage_agent = stage_agent
         self.session_store = session_store
@@ -4554,7 +4556,10 @@ class AndyResearchPipeline:
                 ensure_ascii=False,
             ),
         )
-        verification = self._verify(
+        lean_review, lean_record = None, None
+        if self.node_verifier is not None:
+            lean_review, lean_record = self.node_verifier(plan, node, revision)
+        verification = lean_review or self._verify(
             claim=node.statement,
             proof=revision.proof,
             context=verification_context,
@@ -4578,6 +4583,9 @@ class AndyResearchPipeline:
         )
         revision.verification_certificate = certificate
         revision.cache = dict(verification.get("_cache") or {})
+        if lean_record is not None:
+            self.node_verifier.sign(certificate, lean_record, verification)
+            revision.cache["lean"] = lean_record
         used_source_fingerprints = self._used_source_fingerprints(
             revision.source_refs,
             list(
