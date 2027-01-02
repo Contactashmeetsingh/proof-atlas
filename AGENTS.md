@@ -141,9 +141,10 @@ Lemma statuses used everywhere: `pending | proved | statement_flagged | failed |
 ### CX-03: formalize → check → repair library, plus the LLM provider layer (Phase 2)
 - **Needs:** `contracts/llm.md`, `contracts/formalizer.md`, a running CX-02, prompts in `atlas/prompts/formalizer/`.
 - **Paths:** `atlas/formalizer/`, `atlas/common/`, `fixtures/cassettes/`.
-- **Build, as two PRs:**
+- **Build, as three PRs:**
   1. `codex/CX-03-llm`: `atlas/common/llm` and `atlas/common/config.py`, as in `contracts/llm.md`.
   2. `codex/CX-03-formalizer`, after the first is merged: `atlas/formalizer`, as in `contracts/formalizer.md`. Package the prompt files with it.
+  3. `codex/CX-03-andy-image`, after the second: install Atlas with the formalizer's extra in `Dockerfile.andy`, and mount the `lean-run` socket volume read-only in the `andy` service (ADR-002). Andy must still start, and pass its health check, when the checker is not running.
 - **Done when, first PR:** tests against a local HTTP server cover every row of the error table and the budget rule; replaying a cassette works with networking disabled; a test shows the key never reaches an error message or a cassette.
 - **Done when, second PR:** with `FakeLLM` and a fake checker, (1) it succeeds on attempt 2 and the second prompt contains the Lean error text from attempt 1; (2) it returns `failed` after `max_attempts`; (3) a statement that Lean never accepts comes back as `unformalized`, with the Lean error in its attempts; (4) every stop in "When there is no answer" raises `FormalizerStopped` and keeps the paid replies. `make test-lean` also runs one scripted lemma through the real checker, from text to `proved`.
 

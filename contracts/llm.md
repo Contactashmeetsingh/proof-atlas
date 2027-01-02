@@ -40,7 +40,8 @@ An empty `text` is a normal result, for example when reasoning used up the limit
 `open_llm(role, *, live=False, output_token_budget=None)` builds a
 `ChatCompletionsLLM` from settings. It raises `ValueError` unless `live` is true
 and a budget is given. No setting or environment variable can turn `live` on; a
-script passes it only when the person typed `--live`.
+script passes it only when the person typed `--live`. The one exception is Andy's
+`lean` mode, described in ADR-002.
 
 ## Settings
 
