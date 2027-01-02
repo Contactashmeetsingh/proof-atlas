@@ -9,11 +9,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from statistics import median
 
+from atlas.lean_checker.runner import check_source
+from atlas.lean_checker.source import CONTRACTS, Source, banned_text
 from jsonschema import Draft202012Validator
 
 SOCKET = "/tmp/test.sock"
 CURL = ["curl", "-sS", "--unix-socket", SOCKET]
 PROOF = dict(mode="proof", name="demo", statement="True", proof_body="trivial")
+CASES = json.loads(Path("/tmp/cases.json").read_text())
 
 
 def call(path: str, body: dict | None = None, expected: int = 200) -> dict:
@@ -26,13 +29,35 @@ def call(path: str, body: dict | None = None, expected: int = 200) -> dict:
     return json.loads(data) if expected == 200 else {}
 
 
+def _commands() -> None:
+    output = subprocess.check_output(
+        ["lake", "env", "lean", "/tmp/commands.lean"], text=True
+    )
+    tokens = set(output.splitlines()) - {"?", "$", "/--", "/-!"}
+    assert tokens, "Lean returned an empty command inventory"
+    missed = sorted(t for t in tokens if not banned_text(dict(PROOF, proof_body=t)))
+    assert not missed, f"Unblocked command tokens: {missed}"
+    print(f"{len(tokens)} command tokens blocked")
+
+
+def _forged_theorem() -> None:
+    # Exercise the second defense directly. HTTP always applies the text check.
+    query = next(c["request"] for c in CASES if c["id"] == "forged_theorem")
+    result = check_source(Source(query), query.get("timeout_s", 60))
+    assert result["status"] == "rejected", result
+    assert result["rejected_reason"] == "kernel_recheck", result
+    assert result["rejected_detail"].startswith("leanchecker found a problem in")
+    print("forged_theorem without text check:", result["rejected_reason"])
+
+
 def _cases() -> None:
-    schema = json.loads(Path("lean_check.schema.json").read_text())
+    schema = json.loads((CONTRACTS / "lean_check.schema.json").read_text())
     response = Draft202012Validator(schema | {"$ref": "#/$defs/response"})
     version = call("version")
     assert set(version) == {"lean_version", "mathlib_rev", "contract_version"}
+    assert version["contract_version"] == 2
     durations, compiled = [], []
-    for case in json.loads(Path("/tmp/cases.json").read_text()):
+    for case in CASES:
         result = call("check", case["request"])
         response.validate(result)
         ms = result["duration_ms"]
@@ -96,6 +121,8 @@ with subprocess.Popen(command) as server:
         duplicate = dict(name="demo", statement="True", proof_body="trivial")
         call("check", dict(PROOF, dependencies=[duplicate]), 422)
         _cases()
+        _commands()
+        _forged_theorem()
         _positions()
         _crash()
     finally:

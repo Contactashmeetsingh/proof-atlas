@@ -3,6 +3,12 @@
 The checker asks Lean whether a proof establishes the exact statement supplied
 by the caller. A verdict says nothing about how well it translates the English.
 
+Contract version 2 checks caller text against `contracts/lean_check.banned.json`.
+A clean axiom report can still hide a forged theorem, so the checker runs
+`leanchecker Check` on the request's compiled module before returning `proved`.
+Compilation and rechecking share one timeout. A kernel rejection gives
+`kernel_recheck`. If the recheck cannot run, the service returns HTTP 500.
+
 From the repository root, run `make test` for the policy and parser tests or
 `make test-lean` for the live HTTP suite. To keep the service running, use
 

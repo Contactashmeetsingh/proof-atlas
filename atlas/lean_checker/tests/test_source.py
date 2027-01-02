@@ -39,7 +39,19 @@ theorem atlas_guard : atlas_statement := answer
     assert statement.endswith("  ) := by\n  sorry\n")
 
 
-@pytest.mark.parametrize("token", ["sorry", "admit", "@[", "#", "lemma", "run_meta"])
+@pytest.mark.parametrize(
+    "token",
+    [
+        "sorry",
+        "admit",
+        "@[",
+        "#",
+        "lemma",
+        "run_meta",
+        "dsimproc",
+        "register_try?_tactic",
+    ],
+)
 def test_policy(token: str) -> None:
     """Comments and dependencies have the same restrictions as the main proof."""
     dep = dict(DEP, proof_body=f"-- {token}")
@@ -68,6 +80,22 @@ def test_context() -> None:
     assert banned_text(dict(PROOF, proof_body="have mydef := lemma2")) is None
     assert banned_text(dict(PROOF, statement="True /-")) == "/-"
     assert banned_text(dict(PROOF, name="sorry_suffix")) == "sorry"
+    assert banned_text(dict(PROOF, proof_body="exact sorryAx True false")) == "sorry"
+    assert banned_text(dict(PROOF, proof_body="register_try_tactic")) is None
+
+
+def test_sorry_axiom() -> None:
+    """Refuse sorryAx even if it only appears in the compiler's report."""
+    source = Source(PROOF)
+    report = dict(
+        pos=source.report,
+        severity="information",
+        data="'atlas_guard' depends on axioms: [propext, sorryAx]",
+    )
+    result = verdict(source, [report], 0)
+    assert result["status"] == "rejected"
+    assert result["rejected_reason"] == "axiom_not_allowed"
+    assert result["rejected_detail"] == "sorryAx"
 
 
 def test_report_position() -> None:
