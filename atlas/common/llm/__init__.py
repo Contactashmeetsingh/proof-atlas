@@ -1,3 +1,9 @@
+"""Give Atlas one interface for scripted, recorded and live model calls.
+
+Live calls deliberately require explicit consent and a token budget so a
+configured API key alone cannot turn a test into a paid request.
+"""
+
 import json
 import time
 from collections.abc import Callable, Iterator, Sequence
@@ -15,6 +21,8 @@ from ..config import llm_settings, validate_options
 
 @dataclass(frozen=True)
 class Message:
+    """One turn in the conversation sent to a model."""
+
     role: Literal["system", "user", "assistant"]
     content: str
 
@@ -24,6 +32,8 @@ Messages = Sequence[Message]
 
 @dataclass(frozen=True)
 class Completion:
+    """The answer, finish reason and token usage reported by the provider."""
+
     text: str
     finish_reason: Literal["stop", "length", "other"]
     model: str
@@ -33,6 +43,8 @@ class Completion:
 
 
 class LLM(Protocol):
+    """Common interface for model calls and offline substitutes."""
+
     model: str
 
     def complete(self, messages: Messages, *, max_output_tokens: int) -> Completion:
@@ -45,6 +57,8 @@ class LLMError(Exception):
 
 
 class FakeLLM:
+    """Capture prompts and return scripted replies in order."""
+
     def __init__(self, replies: Sequence[Completion], model: str = "fake") -> None:
         self.model = model
         self.calls: list[list[Message]] = []
@@ -69,6 +83,8 @@ def _request(model: str, messages: Messages, limit: int) -> dict:
 
 
 class CassetteLLM:
+    """Replay each recorded request once without a network connection."""
+
     def __init__(self, path: Path, model: str) -> None:
         self.model = model
         self._calls = json.loads(path.read_text(encoding="utf-8"))
@@ -83,6 +99,8 @@ class CassetteLLM:
 
 
 class RecordingLLM:
+    """Record another provider's calls in a new cassette for offline tests."""
+
     def __init__(self, llm: LLM, path: Path, api_key: str) -> None:
         if path.exists() or path.is_symlink():
             raise LLMError("Refusing to overwrite a cassette")
@@ -169,6 +187,8 @@ def _deadline(sock: socket, seconds: float) -> Iterator[None]:
 
 
 class ChatCompletionsLLM:
+    """Call a chat completions endpoint within a lifetime output token budget."""
+
     def __init__(
         self,
         base_url: str,
