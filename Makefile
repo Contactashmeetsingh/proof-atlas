@@ -21,14 +21,19 @@ lint:
 	cd atlas && $(UV) ruff check . && $(UV) ruff format --check .
 
 test:
-	cd atlas && $(UV) --extra lean-checker pytest -q
+	cd atlas && $(UV) --extra lean-checker --extra formalizer pytest -q
 
 test-lean:
 	$(COMPOSE) run --rm --build -T \
 		-v "$(CURDIR)/contracts/lean_check.cases.json:/tmp/cases.json:ro" \
 		-v "$(CURDIR)/contracts/lean_check.commands.lean:/tmp/commands.lean:ro" \
 		-v "$(CURDIR)/atlas/lean_checker/tests/run_cases.py:/tmp/run_cases.py:ro" \
-		lean python -u /tmp/run_cases.py
+		-v "$(CURDIR)/atlas/__init__.py:/tmp/client/atlas/__init__.py:ro" \
+		-v "$(CURDIR)/atlas/common:/tmp/client/atlas/common:ro" \
+		-v "$(CURDIR)/atlas/formalizer:/tmp/client/atlas/formalizer:ro" \
+		-v "$(CURDIR)/atlas/prompts/formalizer:/tmp/client/atlas/prompts/formalizer:ro" \
+		-v "$(CURDIR)/contracts/lean_check.schema.json:/tmp/client/contracts/lean_check.schema.json:ro" \
+		lean sh -ec 'python -u /tmp/run_cases.py && cd /tmp/client && python -m atlas.formalizer.tests.run_lemma'
 
 test-int: task = CX-05
 e2e: task = CX-07

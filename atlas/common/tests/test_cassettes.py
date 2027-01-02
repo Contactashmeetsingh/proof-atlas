@@ -73,3 +73,19 @@ def test_key_never_written(tmp_path: Path, in_prompt: bool) -> None:
         recorder.complete(prompt, max_output_tokens=5)
     assert key not in "".join(traceback.format_exception(error.value))
     assert not path.exists()
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_positive_limit(tmp_path: Path, limit: int) -> None:
+    path = tmp_path / "calls.json"
+    fake = llm.FakeLLM([ANSWER])
+    recorder = llm.RecordingLLM(fake, path, "test-key")
+    recorder.complete(ASK, max_output_tokens=1)
+    replay = llm.CassetteLLM(path, fake.model)
+    chat = llm.ChatCompletionsLLM("http://localhost", "test", "test-key", 1)
+    with patch.object(chat, "_post") as post:
+        for provider in (chat, fake, recorder, replay):
+            with pytest.raises(ValueError):
+                provider.complete(ASK, max_output_tokens=limit)
+        post.assert_not_called()
+    assert fake.calls == [ASK]
