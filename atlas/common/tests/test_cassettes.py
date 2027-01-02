@@ -3,6 +3,7 @@ import socket
 import traceback
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from atlas.common import llm
@@ -43,6 +44,22 @@ def test_record_and_replay(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         assert replay.complete(ASK, max_output_tokens=5) == reply
     with pytest.raises(llm.CassetteMiss):
         replay.complete(ASK, max_output_tokens=5)
+
+
+def test_failed_update_preserves_recording(tmp_path: Path) -> None:
+    path = tmp_path / "calls.json"
+    fake = llm.FakeLLM([ANSWER, replace(ANSWER, text="\ud800"), ANSWER, ANSWER])
+    recorder = llm.RecordingLLM(fake, path, "test-key")
+    recorder.complete(ASK, max_output_tokens=5)
+    original = path.read_bytes()
+    with pytest.raises(UnicodeEncodeError):
+        recorder.complete(ASK, max_output_tokens=5)
+    assert path.read_bytes() == original
+    for operation in ("pathlib.Path.write_bytes", "os.replace"):
+        with patch(operation, side_effect=OSError), pytest.raises(OSError):
+            recorder.complete(ASK, max_output_tokens=5)
+        assert path.read_bytes() == original
+        assert list(tmp_path.iterdir()) == [path]
 
 
 @pytest.mark.parametrize("in_prompt", [True, False])

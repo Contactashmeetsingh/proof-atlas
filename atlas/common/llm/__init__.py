@@ -5,6 +5,7 @@ configured API key alone cannot turn a test into a paid request.
 """
 
 import json
+import os
 import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import closing, contextmanager, suppress
@@ -12,6 +13,7 @@ from dataclasses import asdict, dataclass
 from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from pathlib import Path
 from socket import SHUT_RDWR, socket
+from tempfile import TemporaryDirectory
 from threading import Lock, Timer
 from typing import Literal, Protocol
 from urllib.parse import urlsplit
@@ -117,13 +119,18 @@ class RecordingLLM:
         escaped = json.dumps(self._key, ensure_ascii=False)[1:-1]
         if self._key in text or escaped in text:
             raise LLMError("Refusing to record a secret")
-        # Another recorder could have created the file during the first call.
-        mode = "w" if self._calls else "x"
-        try:
-            with self._path.open(mode, encoding="utf-8") as file:
-                file.write(text)
-        except FileExistsError:
-            raise LLMError("Refusing to overwrite a cassette") from None
+        data = text.encode("utf-8")
+        with TemporaryDirectory(dir=self._path.parent) as folder:
+            pending = Path(folder) / "calls.json"
+            pending.write_bytes(data)
+            if self._calls:
+                os.replace(pending, self._path)
+            else:
+                # Only the first write must fail if another recorder got here first.
+                try:
+                    os.link(pending, self._path)
+                except FileExistsError:
+                    raise LLMError("Refusing to overwrite a cassette") from None
         self._calls = calls
         return reply
 
