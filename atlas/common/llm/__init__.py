@@ -183,8 +183,9 @@ class ChatCompletionsLLM:
         if not _valid_count(output_token_budget):
             raise ValueError("Expected a nonnegative token budget")
         url = urlsplit(base_url)
-        if url.scheme not in ("https", "http") or not url.hostname:
-            raise ValueError("Invalid base URL")
+        local_http = url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1")
+        if not url.hostname or (url.scheme != "https" and not local_http):
+            raise ValueError("Base URL must use HTTPS except on localhost or 127.0.0.1")
         self.model = model
         self._connection = HTTPSConnection if url.scheme == "https" else HTTPConnection
         self._host = url.netloc

@@ -122,6 +122,14 @@ def test_budget(server: tuple) -> None:
     assert len(calls) == 2
 
 
+def test_http_only_on_local_hosts() -> None:
+    for host in ("example.invalid", "localhost.example.invalid", "127.0.0.2"):
+        with pytest.raises(ValueError):
+            llm.ChatCompletionsLLM(f"http://{host}", "test", KEY, 5)
+    llm.ChatCompletionsLLM("http://localhost:8000", "test", KEY, 5)
+    llm.ChatCompletionsLLM("https://example.invalid", "test", KEY, 5)
+
+
 def test_settings(server: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
     url, replies, calls = server
     monkeypatch.setenv("ATLAS_TEST_BASE_URL", url)
