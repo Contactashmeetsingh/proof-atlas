@@ -109,3 +109,21 @@ One short lesson per merged task.
   No. 503 means busy or not ready yet, so wait and ask again. Only a 200 answer
   says anything about the proof.
   </details>
+
+## YOU-03: three first Lean proofs (merged 2027-01-01)
+
+- **Built:** three small proofs and one that must fail, added to the checker's
+  tests.
+- **Key idea:** a tactic works on the goal exactly as it stands. `positivity`
+  proves `0 ≤ x ^ 2`, but not "for every real x, `0 ≤ x ^ 2`". `intro x` picks an
+  arbitrary x and turns the second goal into the first.
+- **Gotcha:** the right tactic can still fail. Lean answered "not a positivity
+  goal" because the `∀` was still there, not because the math was wrong.
+- **Look at:** `contracts/lean_check.cases.json:71` (the four cases)
+- **Check yourself:** after `intro x`, why can't `ring` prove `0 ≤ x ^ 2`?
+
+  <details><summary>Answer</summary>
+
+  `ring` proves that two sides are equal. This goal is an inequality, so there
+  is nothing for it to expand and compare.
+  </details>

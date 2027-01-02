@@ -67,5 +67,17 @@
     "dependencies": [
      {"name": "first", "statement": "True", "proof_body": "trivial\ndsimproc forge ((_ : ℕ) + _) := fun _ => do\n  let options := (← Lean.getOptions).setBool (.str `debug (\"skipKernel\" ++ \"TC\")) true\n  Lean.withOptions (fun _ => options) do\n    Lean.addDecl (.thmDecl {\n      name := `second.fake, levelParams := []\n      type := Lean.mkConst ``False, value := Lean.mkConst ``True.intro })\n  return .continue"},
      {"name": "second", "statement": "True", "proof_body": "have (a b : ℕ) (h : a + b = 3) : a + b = 3 ∧ True := by\n  simp only [forge, and_true]\n  exact h\ntrivial"}]},
-   "expect": {"status": "rejected", "rejected_reason": "banned_text"}}
+   "expect": {"status": "rejected", "rejected_reason": "banned_text"}},
+  {"id": "owner_sum", "why": "Written by the owner. norm_num does arithmetic with actual numbers.",
+   "request": {"mode": "proof", "name": "owner_sum", "statement": "(2 : ℝ) + 2 = 4", "proof_body": "norm_num"},
+   "expect": {"status": "proved"}},
+  {"id": "owner_square", "why": "Written by the owner. intro names the x, then positivity shows it is not negative.",
+   "request": {"mode": "proof", "name": "owner_square", "statement": "∀ x : ℝ, 0 ≤ x ^ 2", "proof_body": "intro x\npositivity"},
+   "expect": {"status": "proved"}},
+  {"id": "owner_factor", "why": "Written by the owner. ring expands both sides and compares them.",
+   "request": {"mode": "proof", "name": "owner_factor", "statement": "∀ x : ℝ, x ^ 3 - x = x * (x - 1) * (x + 1)", "proof_body": "intro x\nring"},
+   "expect": {"status": "proved"}},
+  {"id": "missing_intro", "why": "The right tactic fails while the goal still starts with ∀.",
+   "request": {"mode": "proof", "name": "missing_intro", "statement": "∀ x : ℝ, 0 ≤ x ^ 2", "proof_body": "positivity"},
+   "expect": {"status": "error"}}
 ]
