@@ -2,8 +2,9 @@ import json
 import time
 import traceback
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from threading import Thread
+from threading import Barrier, Thread
 from unittest.mock import patch
 
 import pytest
@@ -121,6 +122,45 @@ def test_budget(server: tuple) -> None:
     reply = client.complete([], max_output_tokens=2)
     assert reply == llm.Completion("", "other", "served", 1, 0, 2)
     assert len(calls) == 2
+
+
+def test_usage_above_limit(server: tuple) -> None:
+    url, replies, calls = server
+    client = llm.ChatCompletionsLLM(url, "test", KEY, 4)
+    replies.append((200, answer()))
+    assert client.complete([], max_output_tokens=2).output_tokens == 3
+    with pytest.raises(llm.BudgetExceeded):
+        client.complete([], max_output_tokens=2)
+    assert len(calls) == 1
+
+
+def test_shared_budget(server: tuple) -> None:
+    url, replies, calls = server
+    client = llm.ChatCompletionsLLM(url, "test", KEY, 6)
+    replies.extend([(200, answer())] * 5)
+    start = Barrier(5)
+
+    def request() -> llm.Completion:
+        start.wait(timeout=5)
+        return client.complete([], max_output_tokens=3)
+
+    with ThreadPoolExecutor(5) as pool:
+        jobs = [pool.submit(request) for _ in range(5)]
+    errors = [job.exception() for job in jobs]
+    assert errors.count(None) == len(calls) == 2
+    assert sum(isinstance(e, llm.BudgetExceeded) for e in errors) == 3
+
+
+def test_interrupt_keeps_reservation(server: tuple) -> None:
+    url, replies, calls = server
+    client = llm.ChatCompletionsLLM(url, "test", KEY, 3)
+    replies.append((200, answer()))
+    with patch("http.client.HTTPResponse.read", side_effect=KeyboardInterrupt):
+        with pytest.raises(KeyboardInterrupt):
+            client.complete([], max_output_tokens=3)
+    with pytest.raises(llm.BudgetExceeded):
+        client.complete([], max_output_tokens=1)
+    assert len(calls) == 1
 
 
 def test_http_only_on_local_hosts() -> None:

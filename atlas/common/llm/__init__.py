@@ -240,13 +240,16 @@ class ChatCompletionsLLM:
             with self._lock:
                 if max_output_tokens > self._remaining:
                     raise BudgetExceeded("Output token budget exceeded")
+                # An interrupted request may already have been billed.
+                self._remaining -= max_output_tokens
                 try:
                     reply = self._post(data)
-                except LLMUnavailable:
-                    self._remaining -= max_output_tokens
+                except LLMRefused:
+                    self._remaining += max_output_tokens
                     raise
+                used = 0 if reply is None else reply.output_tokens
+                self._remaining += max_output_tokens - used
                 if reply is not None:
-                    self._remaining -= reply.output_tokens
                     return reply
         raise LLMUnavailable("Provider unavailable after three attempts")
 
