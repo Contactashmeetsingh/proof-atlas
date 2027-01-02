@@ -18,7 +18,7 @@ This is a fork of Andy (`github.com/mowaiwaim/Andy`), an LLM math agent that spl
    gh repo set-default --view              # must show the owner's proof-atlas fork
    ```
    Your sandbox may not be able to read the macOS keychain, so `gh` can look logged out ("token is invalid") even when the owner is logged in. If that happens, report it and ask the human to confirm with `gh auth status` in their own terminal. Never run `gh auth login`, create tokens, or ask for one. From then on, commit locally and give the human the exact `git push` and `gh pr create` commands.
-1. The human named the task, e.g. "Do CX-05". Don't pick tasks yourself.
+1. The human, or Claude on the human's behalf, named the task, e.g. "Do CX-05". Don't pick tasks yourself.
 2. Every file listed under **Needs** exists on `origin/main`. If one is missing, stop and say which.
 3. Read the task spec below and every contract it names in `contracts/`.
 4. Branch from fresh main: `git fetch origin && git switch -c codex/CX-XX-short-name origin/main`.
@@ -102,7 +102,7 @@ make rollback
 **Notes / risks:** anything surprising, any trade-off you made.
 ```
 
-## 7. Reviewing Claude's PRs (when the human asks)
+## 7. Reviewing Claude's PRs (when the human or Claude asks)
 
 Check the PR against its task spec in `CLAUDE.md` and the contracts. Run its "Done when" command in a scratch worktree. Leave comments with `gh pr review`. Don't push to Claude's branch. End with a plain summary: what's good, what must change, and whether it's safe to merge.
 

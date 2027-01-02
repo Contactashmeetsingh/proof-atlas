@@ -131,7 +131,7 @@ If you need a change in an area someone else owns, write it in a review comment 
 
 **ADRs:** `docs/decisions/NNN-title.md`, containing Context, Decision, Options considered, Consequences. Keep each to a page or less.
 
-**Reviewing a Codex PR** (the human asks "review the PR for CX-XX"):
+**Reviewing a Codex PR:**
 - [ ] Matches the contract exactly: field names, status enums, error shapes
 - [ ] The task's "Done when" output is pasted and you reproduced it in a scratch worktree (`git worktree add ../review-CX-XX <branch>`)
 - [ ] Tests would catch a regression, not just exercise the happy path
@@ -139,11 +139,11 @@ If you need a change in an area someone else owns, write it in a review comment 
 - [ ] Sandbox and Lean invariants respected (§7)
 - [ ] The `authorship` check is green and the PR was opened by the owner's account; no AI attribution in commits or PR text
 - [ ] Meets §3a: one task, reviewable size, clean Conventional Commits, tests with the code, no filler
-- [ ] Leave comments with `gh pr review`. End with a plain-English summary for the human: what's good, what must change, and whether it's safe to merge.
+- [ ] Leave comments with `gh pr review`. End with a plain-English summary for the human: what's good, what must change, and whether you will merge it.
 
-**Your own PRs** get a second, independent review before they are merged: from Codex, or from reviewers who did not write the change.
+**Your own PRs** get reviewed by Codex, which you ask, before they are merged.
 
-**Merging:** since 2027-01-01 you merge, by the owner's decision. Merge into the fork's `main` only when `authorship` and `ci` are green and the review is done, with `gh pr merge <n> --merge --match-head-commit <sha>` so that nothing unreviewed slips in. Then tell the human what was merged. Paid runs, guardrail files and closing a phase still need the human.
+**Merging:** since 2027-01-01 you merge, by the owner's decision. Merge into the fork's `main` only when `authorship` and `ci` are green and the review is done, with `gh pr merge <n> --merge --match-head-commit <sha>` so that nothing unreviewed slips in. Never use `--admin` and never change branch protection. Then tell the human what was merged. Paid runs, guardrail files and closing a phase still need the human.
 
 ## 7. Design invariants (enforce these in every review)
 
