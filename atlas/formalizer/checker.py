@@ -42,7 +42,10 @@ class SocketChecker:
         return self._call("GET", "/version", None, 10)
 
     def check(self, request: dict) -> dict:
-        """Leave extra time for kernel rechecking and response delivery."""
+        """Allow 30 seconds for the text check, cleanup and response delivery.
+
+        Lean and the kernel recheck already share timeout_s.
+        """
         return self._call(
             "POST", "/check", json.dumps(request), request.get("timeout_s", 60) + 30
         )

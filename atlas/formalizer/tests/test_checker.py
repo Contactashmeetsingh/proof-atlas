@@ -1,9 +1,10 @@
 import json
 from http.server import BaseHTTPRequestHandler
+from socket import AF_UNIX, socket
 from socketserver import UnixStreamServer
 from tempfile import TemporaryDirectory
 from threading import Thread
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from atlas.formalizer.checker import CheckerError, SocketChecker, retry
@@ -19,10 +20,16 @@ def test_socket() -> None:
             body = self.rfile.read(int(self.headers["Content-Length"]))
             self.send_response_only(200)
             self.end_headers()
-            self.wfile.write(json.dumps({self.path: json.loads(body)}).encode())
+            request = json.loads(body)
+            data = json.dumps({self.path: request}) if request else "not JSON"
+            self.wfile.write(data.encode())
 
     with TemporaryDirectory(dir="/tmp") as folder:
         client = SocketChecker(folder + "/checker.sock")
+        with pytest.raises(CheckerError) as exc:
+            client.check({})
+        assert exc.value.status is None
+        assert isinstance(exc.value.__cause__, FileNotFoundError)
         with UnixStreamServer(client.path, Handler) as server:
             thread = Thread(target=server.serve_forever, args=(0.01,))
             thread.start()
@@ -30,9 +37,18 @@ def test_socket() -> None:
                 with pytest.raises(CheckerError) as exc:
                     client.version()
                 assert exc.value.status == 503
-                assert client.check({"timeout_s": 300}) == {
-                    "/check": {"timeout_s": 300}
-                }
+                with pytest.raises(CheckerError) as exc:
+                    client.check({})
+                assert exc.value.status is None
+                assert isinstance(exc.value.__cause__, json.JSONDecodeError)
+                for seconds in (37, 300):
+                    request = {"timeout_s": seconds}
+                    with (
+                        socket(AF_UNIX) as sock,
+                        patch("atlas.formalizer.checker.socket", return_value=sock),
+                    ):
+                        assert client.check(request) == {"/check": request}
+                        assert sock.gettimeout() == seconds + 30
             finally:
                 server.shutdown()
                 thread.join()
