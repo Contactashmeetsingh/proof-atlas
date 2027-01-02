@@ -191,9 +191,9 @@ Status key: `todo`, `ready`, `doing`, `review`, `done`. Only Claude edits this t
 | CX-01 | 0 | codex | Docker (Andy + Lean/Mathlib), Makefile, minimal CI | ADR-001 | done |
 | YOU-06 | 0 | human | Branch protection: PR required, `authorship` + `ci` checks required | CX-01 | done |
 | YOU-02 | 0 | human | Baseline Andy run on x³ − x, saved as fixture. Postponed by the owner to save money; CX-05 needs it | CX-01 | todo |
-| CL-02 | 1 | claude | Lean check contract | CL-01 | review |
-| CX-02 | 1 | codex | Lean checker service | CL-02 | doing |
-| YOU-03 | 1 | human | Three hand-written Lean proofs as fixtures | CX-02 | todo |
+| CL-02 | 1 | claude | Lean check contract | CL-01 | done |
+| CX-02 | 1 | codex | Lean checker service | CL-02 | done |
+| YOU-03 | 1 | human | Three hand-written Lean proofs as fixtures | CX-02 | ready |
 | CL-03 | 2 | claude | Lean adapter inside Andy + formalizer contract + prompts | CX-02 | todo |
 | CX-03 | 2 | codex | Formalize-check-repair library + LLM provider/cassettes | contracts/formalizer.md | todo |
 | YOU-04 | 2 | human | Audit x³ − x Lean statements | CL-03 | todo |
