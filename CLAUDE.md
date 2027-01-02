@@ -193,7 +193,7 @@ Status key: `todo`, `ready`, `doing`, `review`, `done`. Only Claude edits this t
 | YOU-02 | 0 | human | Baseline Andy run on x³ − x, saved as fixture. Postponed by the owner to save money; CX-05 needs it | CX-01 | todo |
 | CL-02 | 1 | claude | Lean check contract | CL-01 | done |
 | CX-02 | 1 | codex | Lean checker service | CL-02 | done |
-| YOU-03 | 1 | human | Three hand-written Lean proofs as fixtures | CX-02 | ready |
+| YOU-03 | 1 | human | Three hand-written Lean proofs as fixtures | CX-02 | done |
 | CL-03 | 2 | claude | Lean adapter inside Andy + formalizer contract + prompts | CX-02 | todo |
 | CX-03 | 2 | codex | Formalize-check-repair library + LLM provider/cassettes | contracts/formalizer.md | todo |
 | YOU-04 | 2 | human | Audit x³ − x Lean statements | CL-03 | todo |
